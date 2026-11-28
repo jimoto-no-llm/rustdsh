@@ -8,7 +8,7 @@
 
 use std::path::PathBuf;
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sha2::{Digest, Sha256};
 
 const COOKIE_PREFIX: &str = "dsh-auth-";
@@ -137,7 +137,7 @@ fn base64url_decode(text: &str) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{base64url, base64url_decode, cookie_for, parse_secret};
+    use super::{base64url, base64url_decode, cookie_for, parse_secret, sign};
 
     #[test]
     fn base64url_round_trips() {
@@ -154,6 +154,15 @@ mod tests {
             assert_eq!(base64url_decode(&encoded).as_deref(), Some(case));
         }
         assert_eq!(base64url(b"foo"), "Zm9v");
+    }
+
+    #[test]
+    fn cookie_signature_matches_hmac_sha256_reference_vector() {
+        // RFC 4231 test case 1, encoded as the cookie signature field.
+        assert_eq!(
+            sign(&[0x0b; 20], "Hi There"),
+            "sDRMYdjbOFNcqK_OrwvxK4gdwgDJgz2nJuk3bC4yz_c"
+        );
     }
 
     #[test]
