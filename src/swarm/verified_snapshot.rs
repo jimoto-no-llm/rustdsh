@@ -45,7 +45,7 @@ fn prepare_in(source: &mut File, expected: &str, root: &Path) -> Result<(PathBuf
     }
 
     let mut random = [0_u8; 16];
-    getrandom::fill(&mut random).map_err(|e| anyhow::anyhow!("cache nonce: {e}"))?;
+    getrandom::fill(&mut random).map_err(|error| anyhow::anyhow!("cache nonce: {error}"))?;
     let nonce: String = random.iter().map(|b| format!("{b:02x}")).collect();
     struct Staging(PathBuf);
     impl Drop for Staging {

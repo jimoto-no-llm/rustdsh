@@ -384,8 +384,8 @@ impl App {
                     }
                     match surface::Pane::start(backend) {
                         Ok(pane) => self.surface = Some(pane),
-                        Err(e) => {
-                            self.notice = backend.redact(&e.to_string());
+                        Err(error) => {
+                            self.notice = backend.redact(&error.to_string());
                             return None;
                         }
                     }

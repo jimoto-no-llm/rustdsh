@@ -371,7 +371,7 @@ pub fn ensure() -> Result<String, Error> {
                     ports.push(recorded);
                 }
             }
-            ports.push(free_port().map_err(|e| Error::Spawn(e.to_string()))?);
+            ports.push(free_port().map_err(|error| Error::Spawn(error.to_string()))?);
         }
     }
     let mut last = Error::BinNotFound;
@@ -390,7 +390,7 @@ pub fn ensure() -> Result<String, Error> {
             }
             // A process that never answered is retried on another port, but
             // the failure is still reported when every attempt missed.
-            Err(e) => last = e,
+            Err(error) => last = error,
         }
     }
     Err(last)
@@ -402,19 +402,19 @@ pub fn ensure() -> Result<String, Error> {
 fn start_engine(binary: &Path, port: u16, path: &Path) -> Result<String, Error> {
     let log = log_file();
     if let Some(parent) = log.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| Error::Spawn(e.to_string()))?;
+        std::fs::create_dir_all(parent).map_err(|error| Error::Spawn(error.to_string()))?;
     }
     let handle = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
         .open(&log)
-        .map_err(|e| Error::Spawn(e.to_string()))?;
+        .map_err(|error| Error::Spawn(error.to_string()))?;
     let mut child =
-        spawn_detached(binary, port, handle).map_err(|e| Error::Spawn(e.to_string()))?;
-    if let Err(e) = write_state(path, port, Some(child.id())) {
+        spawn_detached(binary, port, handle).map_err(|error| Error::Spawn(error.to_string()))?;
+    if let Err(error) = write_state(path, port, Some(child.id())) {
         kill_and_reap(&mut child);
         clear_state(path);
-        return Err(Error::State(e.to_string()));
+        return Err(Error::State(error.to_string()));
     }
     let url = url_for(port);
     let deadline = Instant::now() + START_TIMEOUT;
@@ -898,10 +898,10 @@ fn install_failed(locale: crate::locale::Locale, detail: &str) -> anyhow::Error 
 /// written, let alone executed.
 fn download_sidecar(dest: &Path, locale: crate::locale::Locale) -> Result<()> {
     let fetch = update::HttpsFetch;
-    let release =
-        update::fetch_release(&fetch).map_err(|e| install_failed(locale, &format!("{e:#}")))?;
+    let release = update::fetch_release(&fetch)
+        .map_err(|error| install_failed(locale, &format!("{error:#}")))?;
     let bytes = update::download_verified(&fetch, &release)
-        .map_err(|e| install_failed(locale, &format!("{e:#}")))?;
+        .map_err(|error| install_failed(locale, &format!("{error:#}")))?;
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent)?;
     }
@@ -1038,8 +1038,8 @@ fn http_get(base: &str, target: &str, timeout: Duration) -> Result<HttpResponse>
                 }
                 raw.extend_from_slice(&chunk[..n]);
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
-            Err(e) => return Err(e.into()),
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => break,
+            Err(error) => return Err(error.into()),
         }
     }
     parse_response(&raw)
@@ -1058,11 +1058,11 @@ fn connect(host: &str, port: u16, deadline: Instant) -> Result<TcpStream> {
         }
         match TcpStream::connect_timeout(&address, remaining) {
             Ok(stream) => return Ok(stream),
-            Err(e) => last = Some(e),
+            Err(error) => last = Some(error),
         }
     }
     Err(match last {
-        Some(e) => e.into(),
+        Some(error) => error.into(),
         None => anyhow::anyhow!("no address for {host}:{port}"),
     })
 }

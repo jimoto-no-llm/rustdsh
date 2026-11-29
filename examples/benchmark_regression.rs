@@ -125,7 +125,7 @@ struct TempDir(PathBuf);
 impl TempDir {
     fn new() -> Result<Self> {
         let mut nonce = [0_u8; 8];
-        getrandom::fill(&mut nonce).map_err(|e| anyhow!("nonce generation failed: {e}"))?;
+        getrandom::fill(&mut nonce).map_err(|error| anyhow!("nonce generation failed: {error}"))?;
         let name: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
         let path = std::env::temp_dir().join(format!("rdsh-perf-{}-{name}", std::process::id()));
         std::fs::create_dir_all(path.join("home"))?;

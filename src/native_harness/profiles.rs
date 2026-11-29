@@ -257,7 +257,7 @@ impl Registry {
             } else {
                 Ok(None)
             };
-            let oauth_error = grant.as_ref().err().map(|e| e.to_string());
+            let oauth_error = grant.as_ref().err().map(|error| error.to_string());
             let grant = grant.ok().flatten();
             let auth = key_name
                 .and_then(&key)
@@ -772,13 +772,13 @@ pub(super) mod tests {
                     let accepted = loop {
                         match listener.accept() {
                             Ok(s) => break s,
-                            Err(e)
-                                if e.kind() == std::io::ErrorKind::WouldBlock
+                            Err(error)
+                                if error.kind() == std::io::ErrorKind::WouldBlock
                                     && start.elapsed() < Duration::from_secs(10) =>
                             {
                                 std::thread::sleep(Duration::from_millis(5))
                             }
-                            Err(e) => panic!("mock accept: {e}"),
+                            Err(error) => panic!("mock accept: {error}"),
                         }
                     };
                     let (mut stream, _) = accepted;
@@ -796,9 +796,9 @@ pub(super) mod tests {
                         match stream.read(&mut b) {
                             Ok(0) => break,
                             Ok(n) => bytes.extend_from_slice(&b[..n]),
-                            Err(e) => {
-                                eprintln!("mock: read stopped: {e} ({} bytes)", bytes.len());
-                                last_error = Some(e);
+                            Err(error) => {
+                                eprintln!("mock: read stopped: {error} ({} bytes)", bytes.len());
+                                last_error = Some(error);
                                 break;
                             }
                         }
@@ -835,8 +835,8 @@ pub(super) mod tests {
                     match stream.read(&mut b) {
                         Ok(0) => break,
                         Ok(n) => bytes.extend_from_slice(&b[..n]),
-                        Err(e) => {
-                            eprintln!("mock: body read stopped: {e} ({} bytes)", bytes.len());
+                        Err(error) => {
+                            eprintln!("mock: body read stopped: {error} ({} bytes)", bytes.len());
                             break;
                         }
                     }

@@ -654,7 +654,7 @@ pub(crate) fn fetch_release(fetch: &dyn Fetch) -> Result<Release> {
         return Ok(release);
     }
     match github {
-        Err(e) => Err(e),
+        Err(error) => Err(error),
         Ok(_) => Err(anyhow::anyhow!(
             "no release asset matches {triple} on GitHub or the GitLab mirror"
         )),
@@ -857,9 +857,9 @@ pub(crate) fn install_verified(
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        if let Err(e) = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)) {
+        if let Err(error) = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)) {
             cleanup(&tmp);
-            return Err(e.into());
+            return Err(error.into());
         }
     }
     if !probe(&tmp).runs {
@@ -872,16 +872,16 @@ pub(crate) fn install_verified(
     let had_old = dest.is_file();
     if had_old {
         let kept = std::fs::copy(dest, &prev_tmp).and_then(|_| std::fs::rename(&prev_tmp, &prev));
-        if let Err(e) = kept {
+        if let Err(error) = kept {
             cleanup(&prev_tmp);
             cleanup(&tmp);
-            return Err(e.into());
+            return Err(error.into());
         }
     }
-    if let Err(e) = std::fs::rename(&tmp, dest) {
+    if let Err(error) = std::fs::rename(&tmp, dest) {
         // Windows refuses to replace a running executable; leave it for later.
         cleanup(&tmp);
-        return Err(e.into());
+        return Err(error.into());
     }
     if !probe(dest).runs {
         if had_old {
@@ -949,9 +949,9 @@ fn run_update_with_banner(
 ) -> Result<Report> {
     let release = match fetch_release(fetch) {
         Ok(release) => release,
-        Err(e) => {
+        Err(error) => {
             record_failure(state, now);
-            return Err(e);
+            return Err(error);
         }
     };
     record_success(state, &release.tag, now);
@@ -992,9 +992,9 @@ fn run_update_with_banner(
             }
             Ok(report(Action::Updated))
         }
-        Err(e) => {
+        Err(error) => {
             record_failure(state, now);
-            Err(e)
+            Err(error)
         }
     }
 }
@@ -1015,7 +1015,7 @@ impl UpdateLock {
                 .open(path)
             {
                 Ok(_) => return Some(Self(path.to_path_buf())),
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
                     let stale = lock_is_stale(path);
                     if !stale || std::fs::remove_file(path).is_err() {
                         return None;

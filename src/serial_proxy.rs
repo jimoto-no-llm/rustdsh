@@ -213,7 +213,11 @@ impl Drop for RateTicket<'_> {
         if !self.queued {
             return;
         }
-        let mut state = self.window.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut state = self
+            .window
+            .state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         state.queue.retain(|ticket| *ticket != self.id);
         self.queued = false;
         drop(state);
@@ -242,7 +246,7 @@ impl RateWindow {
 
     fn snapshot(&self) -> (usize, u64) {
         let now = TokioInstant::now();
-        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         roll_window(&mut state, now, self.window);
         let next = if state.count >= self.limit {
             state
@@ -260,7 +264,7 @@ impl RateWindow {
 
     async fn acquire(&self, wait: Duration, disconnected: &DisconnectSignal) -> bool {
         let id = {
-            let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
             let id = state.next_ticket;
             state.next_ticket = state.next_ticket.wrapping_add(1);
             state.queue.push_back(id);
@@ -280,7 +284,7 @@ impl RateWindow {
 
             let now = TokioInstant::now();
             let next_window = {
-                let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
                 roll_window(&mut state, now, self.window);
                 if state.queue.front() == Some(&id) && state.count < self.limit {
                     if state.count == 0 {

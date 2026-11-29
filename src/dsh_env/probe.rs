@@ -172,7 +172,7 @@ mod tests {
             let status = std::fs::read_to_string(format!("/proc/{pid}/stat"));
             if status
                 .as_ref()
-                .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+                .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
                 || status.as_ref().is_ok_and(|s| {
                     s.rsplit_once(") ")
                         .is_some_and(|(_, rest)| rest.starts_with('Z'))

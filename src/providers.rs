@@ -1596,7 +1596,7 @@ fn verify_written(
         "the llm-pi-ai entry is not found after the edit",
     ))?;
     let provs = locate_providers(&lines, locale)
-        .map_err(|e| e.to_string())?
+        .map_err(|error| error.to_string())?
         .ok_or(crate::locale::diagnostic(
             locale,
             "the providers block is not found after the edit",
@@ -1823,7 +1823,7 @@ fn apply_route(
     // Validate every editable container before profile or credential writes.
     locate_providers(&lines, locale).map_err(|error| refuse(&error.to_string(), route, locale))?;
     let has_content = lines.iter().any(|l| !skippable(l));
-    let entry = sole_pi_ai_entry(&lines, locale).map_err(|e| refuse(&e, route, locale))?;
+    let entry = sole_pi_ai_entry(&lines, locale).map_err(|error| refuse(&error, route, locale))?;
     let Some(entry) = entry else {
         if has_content {
             let top_ok = lines
@@ -3193,8 +3193,8 @@ pub(crate) fn configured_route_ids(profile: &str, locale: crate::locale::Locale)
 fn read_patch(path: &Path, locale: crate::locale::Locale) -> Result<String> {
     match std::fs::read_to_string(path) {
         Ok(t) => Ok(t),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
-        Err(e) => Err(e).with_context(|| {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(error) => Err(error).with_context(|| {
             localized_format!(
                 locale,
                 "cannot read {}",
@@ -4934,7 +4934,7 @@ mod tests {
                 false,
                 crate::locale::Locale::English,
             )
-            .unwrap_or_else(|e| panic!("{head}: {e}"))
+            .unwrap_or_else(|error| panic!("{head}: {error}"))
             .text;
             assert_eq!(out.matches("llm-pi-ai").count(), 1, "{head}\n{out}");
             let ids: Vec<String> = routes_in(&out, crate::locale::Locale::English)
@@ -4969,7 +4969,7 @@ mod tests {
                 false,
                 crate::locale::Locale::English,
             )
-            .unwrap_or_else(|e| panic!("{text:?}: {e}"))
+            .unwrap_or_else(|error| panic!("{text:?}: {error}"))
             .text;
             let ids: Vec<String> = routes_in(&out, crate::locale::Locale::English)
                 .into_iter()

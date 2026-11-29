@@ -187,7 +187,7 @@ pub fn compile_cache_advice(dir: &str, locale: crate::locale::Locale) -> Option<
     if let Ok(meta) = std::fs::metadata(&stamp) {
         if let Ok(age) = meta.modified().and_then(|m| {
             m.elapsed()
-                .map_err(|e| std::io::Error::other(e.to_string()))
+                .map_err(|error| std::io::Error::other(error.to_string()))
         }) {
             if age < COMPILE_CACHE_RECHECK {
                 return None;

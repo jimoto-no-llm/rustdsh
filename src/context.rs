@@ -243,8 +243,10 @@ impl MemoryStore {
 
     fn load(path: &Path) -> anyhow::Result<Self> {
         match std::fs::symlink_metadata(path) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
-            Err(e) => return Err(e.into()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(Self::default())
+            }
+            Err(error) => return Err(error.into()),
             Ok(m) => anyhow::ensure!(
                 m.is_file() && !m.file_type().is_symlink(),
                 "memory file: unknown"
@@ -602,9 +604,7 @@ fn query_terms(query: &str) -> Vec<String> {
         .to_lowercase()
         .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '-' || c == '/'))
     {
-        let t = raw
-            .trim()
-            .trim_matches(|c| c == '_' || c == '-' || c == '/');
+        let t = raw.trim().trim_matches(|c| matches!(c, '_' | '-' | '/'));
         if t.is_empty() {
             continue;
         }
@@ -840,6 +840,7 @@ fn git_output(args: &[&str], deadline: Option<Instant>) -> Option<String> {
 
 fn git_output_in(cwd: Option<&Path>, args: &[&str], deadline: Option<Instant>) -> Option<String> {
     use std::process::{Command, Stdio};
+    const MAX_OUTPUT_BYTES: u64 = 1024 * 1024;
     if expired(deadline) {
         return None;
     }
@@ -858,10 +859,10 @@ fn git_output_in(cwd: Option<&Path>, args: &[&str], deadline: Option<Instant>) -
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let mut bytes = Vec::new();
-        let result = stdout.take(1024 * 1024 + 1).read_to_end(&mut bytes);
+        let result = stdout.take(MAX_OUTPUT_BYTES + 1).read_to_end(&mut bytes);
         let bytes = result
             .ok()
-            .filter(|_| bytes.len() <= 1024 * 1024)
+            .filter(|_| bytes.len() as u64 <= MAX_OUTPUT_BYTES)
             .map(|_| bytes);
         let _ = sender.send(bytes);
     });
@@ -1293,6 +1294,7 @@ fn session_files_sorted(limit_dirs: usize) -> Vec<PathBuf> {
 }
 
 fn recent_sessions(query: &str, limit: usize) -> Vec<String> {
+    const MAX_SESSION_BYTES: usize = 256 * 1024;
     if limit == 0 {
         return vec![];
     }
@@ -1310,10 +1312,10 @@ fn recent_sessions(query: &str, limit: usize) -> Vec<String> {
         let bytes = read_small_regular(
             &p,
             &std::path::PathBuf::from(format!("{}/sessions", crate::inspect::dsh_home())),
-            256 * 1024,
+            MAX_SESSION_BYTES,
         )
         .unwrap_or_default();
-        if bytes.is_empty() || bytes.len() > 256 * 1024 || bytes.contains(&0) {
+        if bytes.is_empty() || bytes.len() > MAX_SESSION_BYTES || bytes.contains(&0) {
             continue;
         }
         let text = String::from_utf8_lossy(&bytes);
@@ -1580,6 +1582,7 @@ fn code_hits_tracked(
     mut tracker: Option<&mut SnapshotTracker>,
     deadline: Option<Instant>,
 ) -> Vec<String> {
+    const MAX_FILE_BYTES: usize = 256 * 1024;
     let terms = query_terms(query);
     if terms.is_empty() {
         return vec![];
@@ -1655,11 +1658,11 @@ fn code_hits_tracked(
             if let Some(t) = tracker.as_mut() {
                 t.record(&p);
             }
-            let bytes = match read_small_regular(&p, &root, 256 * 1024) {
+            let bytes = match read_small_regular(&p, &root, MAX_FILE_BYTES) {
                 Some(b) => b,
                 None => continue,
             };
-            if bytes.is_empty() || bytes.len() > 256 * 1024 || bytes.contains(&0) {
+            if bytes.is_empty() || bytes.len() > MAX_FILE_BYTES || bytes.contains(&0) {
                 continue;
             }
             let text = String::from_utf8_lossy(&bytes);
@@ -2043,11 +2046,12 @@ fn assemble_sections(
 // Carry one user utterance per recent session, at most 400 tokens in total.
 // Unknown project ownership is omitted: other projects are not inferred local.
 fn read_inherited_session(path: &Path, root: &Path, deadline: Option<Instant>) -> Option<Vec<u8>> {
+    const MAX_INHERITED_BYTES: usize = 256 * 1024;
     if expired(deadline) {
         return None;
     }
     if path.extension().is_none_or(|e| e != "zstd") {
-        return read_small_regular(path, root, 256 * 1024);
+        return read_small_regular(path, root, MAX_INHERITED_BYTES);
     }
     let root = std::fs::canonicalize(root).ok()?;
     let source = std::fs::canonicalize(path).ok()?;
@@ -2055,7 +2059,8 @@ fn read_inherited_session(path: &Path, root: &Path, deadline: Option<Instant>) -
     // canonical path here would allow it to be replaced after this check.
     let file = open_beneath(&root, &source)?;
     let (bytes, limited) =
-        read_zstd_session_from_file(&source, file, 256 * 1024, usize::MAX, deadline).ok()?;
+        read_zstd_session_from_file(&source, file, MAX_INHERITED_BYTES, usize::MAX, deadline)
+            .ok()?;
     (!limited).then_some(bytes)
 }
 
@@ -2757,6 +2762,7 @@ fn silent_hook_line(result: anyhow::Result<Option<serde_json::Value>>) -> Option
 
 fn hook_stdin(deadline: Instant) -> anyhow::Result<serde_json::Value> {
     use std::io::IsTerminal;
+    const MAX_PAYLOAD_BYTES: u64 = 256 * 1024;
     if std::io::stdin().is_terminal() {
         return Ok(serde_json::json!({}));
     }
@@ -2787,12 +2793,12 @@ fn hook_stdin(deadline: Instant) -> anyhow::Result<serde_json::Value> {
         let mut bytes = Vec::new();
         let result = std::io::stdin()
             .lock()
-            .take(256 * 1024 + 1)
+            .take(MAX_PAYLOAD_BYTES + 1)
             .read_to_end(&mut bytes);
         let _ = sender.send(result.map(|_| bytes));
     });
     let bytes = receiver.recv_timeout(deadline.saturating_duration_since(Instant::now()))??;
-    if bytes.len() > 256 * 1024 {
+    if bytes.len() as u64 > MAX_PAYLOAD_BYTES {
         // Truncated payload: the goal, constraints and memory do not depend on
         // the prompt, so inject without it instead of going silent.
         return Ok(serde_json::json!({}));

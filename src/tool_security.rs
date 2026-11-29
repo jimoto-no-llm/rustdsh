@@ -143,7 +143,8 @@ pub fn sandbox_enabled() -> bool {
 
 fn private_directory() -> anyhow::Result<PathBuf> {
     let mut nonce = [0u8; 24];
-    getrandom::fill(&mut nonce).map_err(|e| anyhow::anyhow!("security runtime randomness: {e}"))?;
+    getrandom::fill(&mut nonce)
+        .map_err(|error| anyhow::anyhow!("security runtime randomness: {error}"))?;
     let name: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
     let directory = std::env::temp_dir().join(format!("rdsh-tool-security-{name}"));
     #[cfg(unix)]

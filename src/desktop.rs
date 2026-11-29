@@ -383,8 +383,8 @@ pub fn read_profile(dir: &Path) -> ProfileState {
             state.bundles = bundles;
             state.error = error;
         }
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-        Err(err) => state.error = Some(err.to_string()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => state.error = Some(error.to_string()),
     }
     state
 }

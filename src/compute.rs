@@ -73,7 +73,7 @@ fn discard_line(input: &mut impl BufRead) -> std::io::Result<()> {
 
 fn run_request(line: &str) -> Result<serde_json::Value, (String, &'static str, String)> {
     let v: serde_json::Value = serde_json::from_str(line)
-        .map_err(|e| (String::new(), "bad_json", format!("invalid JSON: {e}")))?;
+        .map_err(|error| (String::new(), "bad_json", format!("invalid JSON: {error}")))?;
     let id = v
         .get("id")
         .and_then(|x| x.as_str())

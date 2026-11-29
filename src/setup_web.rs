@@ -59,9 +59,9 @@ pub fn cmd_setup_web(
     auto_import: bool,
     locale: crate::locale::Locale,
 ) -> anyhow::Result<()> {
-    let listener = std::net::TcpListener::bind(format!("127.0.0.1:{port}")).map_err(|e| {
+    let listener = std::net::TcpListener::bind(format!("127.0.0.1:{port}")).map_err(|error| {
         anyhow::anyhow!(
-            "{} 127.0.0.1:{port}: {e}",
+            "{} 127.0.0.1:{port}: {error}",
             crate::locale::pick(locale, "cannot listen on", "无法监听", "待受できません")
         )
     })?;
@@ -159,17 +159,17 @@ pub fn cmd_setup_web(
                 let token = token.clone();
                 std::thread::spawn(move || {
                     let _slot = slot;
-                    if let Err(e) = handle(s, &d, &token, port, locale, &provision) {
-                        eprintln!("[rdsh setup] {e:#}");
+                    if let Err(error) = handle(s, &d, &token, port, locale, &provision) {
+                        eprintln!("[rdsh setup] {error:#}");
                     }
                 });
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                 std::thread::sleep(std::time::Duration::from_millis(100));
             }
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(e) => {
-                eprintln!("[rdsh setup] accept: {e:#}");
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(error) => {
+                eprintln!("[rdsh setup] accept: {error:#}");
                 break;
             }
         }
@@ -272,10 +272,10 @@ fn handle(
                     "application/json",
                     Cow::Owned(serde_json::json!({"stored": stored}).to_string()),
                 ),
-                Err(e) => (
+                Err(error) => (
                     400,
                     "application/json",
-                    Cow::Owned(serde_json::json!({"error": e.to_string()}).to_string()),
+                    Cow::Owned(serde_json::json!({"error": error.to_string()}).to_string()),
                 ),
             },
             ("GET", "/api/extras") if !req.authorized(token) => (
@@ -307,10 +307,10 @@ fn handle(
                     "application/json",
                     Cow::Owned(serde_json::json!({"enable": enable}).to_string()),
                 ),
-                Err(e) => (
+                Err(error) => (
                     400,
                     "application/json",
-                    Cow::Owned(serde_json::json!({"error": e.to_string()}).to_string()),
+                    Cow::Owned(serde_json::json!({"error": error.to_string()}).to_string()),
                 ),
             },
             ("GET", "/api/webui") if !req.authorized(token) => (
@@ -340,16 +340,16 @@ fn handle(
                         "application/json",
                         Cow::Owned(state.to_json().to_string()),
                     ),
-                    Err(e) => (
+                    Err(error) => (
                         500,
                         "application/json",
-                        Cow::Owned(serde_json::json!({"error": e.to_string()}).to_string()),
+                        Cow::Owned(serde_json::json!({"error": error.to_string()}).to_string()),
                     ),
                 },
-                Err(e) => (
+                Err(error) => (
                     400,
                     "application/json",
-                    Cow::Owned(serde_json::json!({"error": e.to_string()}).to_string()),
+                    Cow::Owned(serde_json::json!({"error": error.to_string()}).to_string()),
                 ),
             },
             ("GET" | "POST", "/api/provision") if !req.authorized(token) => (
@@ -417,10 +417,10 @@ fn handle(
             ("POST", target @ ("/api/share" | "/api/login" | "/api/start")) => {
                 match wizard_action(target, &req.body) {
                     Ok(value) => (200, "application/json", Cow::Owned(value.to_string())),
-                    Err(e) => (
+                    Err(error) => (
                         400,
                         "application/json",
-                        Cow::Owned(serde_json::json!({"error": e.to_string()}).to_string()),
+                        Cow::Owned(serde_json::json!({"error": error.to_string()}).to_string()),
                     ),
                 }
             }

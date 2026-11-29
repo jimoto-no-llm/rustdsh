@@ -206,7 +206,7 @@ fn read_config(
     path: &Path,
     unknown: &mut Vec<String>,
 ) -> Option<String> {
-    if fs::symlink_metadata(path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+    if fs::symlink_metadata(path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound) {
         return None;
     }
     let mut source = String::new();
@@ -833,7 +833,7 @@ fn extract(source: &str, path: &str, lang: &str) -> Entry {
                         .filter(|t| t.kind != Kind::Newline)
                         .map(|t| t.text.as_str())
                         .collect();
-                    tests |= attribute == "[test" || attribute == "[cfg(test)";
+                    tests |= matches!(attribute.as_str(), "[test" | "[cfg(test)");
                 }
                 if t.kind == Kind::Word
                     && token(&tokens, next) == "!"
@@ -895,7 +895,7 @@ fn extract(source: &str, path: &str, lang: &str) -> Entry {
                         j += 1;
                     }
                 }
-                if word == "import" || word == "require" {
+                if matches!(word, "import" | "require") {
                     if token(&tokens, next) == "(" {
                         let value = tokens.get(next + 1);
                         if word == "require"
@@ -957,7 +957,7 @@ fn extract(source: &str, path: &str, lang: &str) -> Entry {
                 }
             }
             "py" => {
-                if word == "def" || word == "class" {
+                if matches!(word, "def" | "class") {
                     definition(&tokens, next, &mut symbols, &mut declarations);
                 }
                 if word == "import" {
@@ -1121,7 +1121,7 @@ fn extract(source: &str, path: &str, lang: &str) -> Entry {
         }
         calls.insert(t.text.clone());
         let previous = i.checked_sub(1).map_or("", |n| token(&tokens, n));
-        if previous == "." || previous == "?" {
+        if matches!(previous, "." | "?") {
             unknown.push(format!("unresolved: dynamic dispatch {}", t.text));
         } else if previous != "#" {
             static_calls.insert(t.text.clone());
@@ -1645,8 +1645,8 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
                 temporary = Some((candidate, file));
                 break;
             }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
-            Err(e) => return Err(e.into()),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => (),
+            Err(error) => return Err(error.into()),
         }
     }
     let (temporary, mut file) = temporary.context("unknown: could not allocate temporary index")?;

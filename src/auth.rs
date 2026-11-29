@@ -408,7 +408,7 @@ fn parse_doc_text(text: String) -> CredsDoc {
             if t == "version: 1" {
                 doc.version_ok = true;
             }
-            if t == "records:" || t == "refs:" {
+            if matches!(t, "records:" | "refs:") {
                 section = if t == "records:" { "records" } else { "refs" };
             } else {
                 section = "";
@@ -705,7 +705,7 @@ pub(crate) fn write_creds(path: &str, text: &str) -> anyhow::Result<()> {
 fn lockdown_creds_file(path: &str) -> anyhow::Result<()> {
     let who = std::process::Command::new("whoami")
         .output()
-        .map_err(|e| anyhow::anyhow!("whoami unavailable: {e}"))?;
+        .map_err(|error| anyhow::anyhow!("whoami unavailable: {error}"))?;
     if !who.status.success() {
         anyhow::bail!("whoami failed");
     }
@@ -719,7 +719,7 @@ fn lockdown_creds_file(path: &str) -> anyhow::Result<()> {
         .arg("/grant:r")
         .arg(format!("{user}:F"))
         .output()
-        .map_err(|e| anyhow::anyhow!("icacls unavailable: {e}"))?;
+        .map_err(|error| anyhow::anyhow!("icacls unavailable: {error}"))?;
     if output.status.success() {
         Ok(())
     } else {
@@ -983,8 +983,8 @@ pub fn auto_sync(locale: crate::locale::Locale) {
         apply_imports(&policy, true, locale)?;
         Ok(())
     })();
-    if let Err(e) = result {
-        let diagnostic = e.to_string();
+    if let Err(error) = result {
+        let diagnostic = error.to_string();
         let e = crate::locale::diagnostic(locale, &diagnostic);
         eprintln!(
             "{}",
@@ -1054,7 +1054,7 @@ fn apply_imports_from_scan(
         crate::file_lock::CredentialFileLock::exclusive_for(std::path::Path::new(path), locale)?;
     match std::fs::read_to_string(path) {
         Ok(_) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(_) => anyhow::bail!("credential store is unreadable; no credentials were copied"),
     }
     let doc = load_doc(path);
@@ -1859,7 +1859,7 @@ fn store_ref_at(
         crate::file_lock::CredentialFileLock::exclusive_for(std::path::Path::new(path), locale)?;
     match std::fs::read_to_string(path) {
         Ok(_) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(_) => anyhow::bail!("credential store is unreadable; no credentials were copied"),
     }
     let doc = load_doc(path);
@@ -2014,9 +2014,9 @@ fn launch_login(locale: crate::locale::Locale) -> bool {
     );
     match std::process::Command::new(bin).args(args).status() {
         Ok(_) => true,
-        Err(e) => {
+        Err(error) => {
             eprintln!(
-                "[rdsh setup] {} {bin}: {e:#}",
+                "[rdsh setup] {} {bin}: {error:#}",
                 crate::locale::pick(
                     locale,
                     "could not launch",
@@ -2051,9 +2051,9 @@ fn open_path(path: &str, locale: crate::locale::Locale) -> anyhow::Result<bool> 
         c.arg(path);
         c
     };
-    let st = cmd.status().map_err(|e| {
+    let st = cmd.status().map_err(|error| {
         anyhow::anyhow!(
-            "{}: {e}",
+            "{}: {error}",
             crate::locale::pick(
                 locale,
                 "spawning opener",
@@ -2090,8 +2090,8 @@ fn open_settings_dirs(json: bool, locale: crate::locale::Locale) {
                 crate::locale::pick(locale, "opened", "已打开", "開きました")
             ),
             Ok(_) => {}
-            Err(e) => eprintln!(
-                "[rdsh setup] {} {t}: {e:#}",
+            Err(error) => eprintln!(
+                "[rdsh setup] {} {t}: {error:#}",
                 crate::locale::pick(locale, "could not open", "无法打开", "開けませんでした")
             ),
         }
@@ -2392,13 +2392,13 @@ pub fn cmd_setup(
                 match store_ref("DEEPSEEK_API_KEY", &pasted, locale) {
                     Ok(true) => persisted.push("DEEPSEEK_API_KEY".to_string()),
                     Ok(false) => {}
-                    Err(e) => eprintln!(
+                    Err(error) => eprintln!(
                         "{}",
                         localized_format!(
                             locale,
-                            "[rdsh setup] could not store key: {e:#}",
-                            "[rdsh setup] 无法保存密钥：{e:#}",
-                            "[rdsh setup] キーを保存できませんでした: {e:#}"
+                            "[rdsh setup] could not store key: {error:#}",
+                            "[rdsh setup] 无法保存密钥：{error:#}",
+                            "[rdsh setup] キーを保存できませんでした: {error:#}"
                         )
                     ),
                 }
@@ -2463,7 +2463,7 @@ pub fn setup_status_json() -> String {
         path,
     } = scan();
     let policy_result = SharingPolicy::load(&crate::inspect::dsh_home());
-    let policy_error = policy_result.as_ref().err().map(|e| e.to_string());
+    let policy_error = policy_result.as_ref().err().map(|error| error.to_string());
     let policy = policy_result.unwrap_or_default();
     let mut sharing = sharing_document(&policy, &grants, &keys, &doc, &path);
     sharing["policy_error"] = serde_json::json!(policy_error);

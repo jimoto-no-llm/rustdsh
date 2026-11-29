@@ -30,6 +30,9 @@ use std::io::Write;
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Map, Value};
 
+use crate::civil_date::days_from_civil;
+use crate::js_string::is_js_space;
+
 /// The four reported sources, in JS declaration order.
 const COST_SOURCES: [&str; 4] = [
     "provider_usage",
@@ -264,23 +267,6 @@ fn shape(value: &Value, keys: &[&str]) -> CostResult<()> {
     check(ok, "unexpected or missing fields")
 }
 
-fn is_js_trim_character(character: char) -> bool {
-    matches!(
-        character,
-        '\u{0009}'..='\u{000d}'
-            | '\u{0020}'
-            | '\u{00a0}'
-            | '\u{1680}'
-            | '\u{2000}'..='\u{200a}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{202f}'
-            | '\u{205f}'
-            | '\u{3000}'
-            | '\u{feff}'
-    )
-}
-
 /// `/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/` plus the JS prototype-name refusal.
 fn identifier(value: &Value) -> CostResult<String> {
     let ok = value.as_str().is_some_and(|text| {
@@ -308,7 +294,7 @@ fn identifier(value: &Value) -> CostResult<String> {
 /// and DEL, and counts UTF-16 code units.
 fn text(value: &Value, max: usize) -> CostResult<String> {
     let ok = value.as_str().is_some_and(|text| {
-        !text.chars().all(is_js_trim_character)
+        !text.chars().all(is_js_space)
             && text.encode_utf16().count() <= max
             && !text.chars().any(|ch| ch <= '\u{1f}' || ch == '\u{7f}')
     });
@@ -412,17 +398,6 @@ fn parse_timestamp(text: &str) -> Option<(i32, u32, u32, u32, u32, u32, u32)> {
         digits(17..19)?,
         millis,
     ))
-}
-
-/// Howard Hinnant's `days_from_civil`: the inverse of [`civil_from_days`].
-fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
-    let year = if month <= 2 { year - 1 } else { year };
-    let era = if year >= 0 { year } else { year - 399 } / 400;
-    let yoe = year - era * 400;
-    let mp = if month > 2 { month - 3 } else { month + 9 };
-    let doy = (153 * mp + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
 }
 
 /// `units(value)`: the nonnegative decimal string as integer nanounits.

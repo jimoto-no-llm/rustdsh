@@ -286,9 +286,9 @@ impl DshBackend {
             .unwrap_or_else(|_| Err(anyhow::anyhow!("DSH host 起動が40秒でタイムアウトしました")));
             let url = match start {
                 Ok(url) => url,
-                Err(e) => {
+                Err(error) => {
                     stop_child(&mut child).await;
-                    return Err(e);
+                    return Err(error);
                 }
             };
             tokio::spawn(async move {
@@ -303,19 +303,19 @@ impl DshBackend {
                 .into_owned();
             let remote = match Remote::authenticate(url.clone()).await {
                 Ok(r) => r,
-                Err(e) => {
+                Err(error) => {
                     stop_child(&mut child).await;
-                    return Err(e);
+                    return Err(error);
                 }
             };
             Ok::<_, anyhow::Error>((remote, child, secret))
         })?;
         let catalog = match runtime.block_on(remote.rpc("session/modelCatalog", json!({}))) {
             Ok(v) => v,
-            Err(e) => {
+            Err(error) => {
                 let mut child = child;
                 runtime.block_on(stop_child(&mut child));
-                return Err(e);
+                return Err(error);
             }
         };
         let view = Arc::new(Mutex::new(View::new(
@@ -485,7 +485,7 @@ impl HarnessBackend for DshBackend {
                 let session=self.session();
                 self.view.lock().unwrap().value["status"]=json!("running");
                 let result=self.rpc("session/prompt",json!({"request":{"requestId":crate::local_http::random_token()?,"sessionId":session,"mode":"queue","content":[{"type":"text","text":text}]}}));
-                if let Err(ref e)=result {self.view.lock().unwrap().fail(&e.to_string());}result
+                if let Err(ref error)=result {self.view.lock().unwrap().fail(&error.to_string());}result
             },
             "/api/model"=>{
                 self.require_idle()?;
@@ -530,11 +530,11 @@ impl HarnessBackend for DshBackend {
         }.map(|mut value|{if path != "/api/admin/catalog" {redact_value(&mut value,&self.secrets);}value})
     }
     fn cancel(&self) {
-        if let Err(e) = self.rpc(
+        if let Err(error) = self.rpc(
             "session/cancel",
             json!({"request":{"sessionId":self.session()}}),
         ) {
-            self.view.lock().unwrap().fail(&e.to_string());
+            self.view.lock().unwrap().fail(&error.to_string());
         }
     }
     fn reset(&self) -> Result<()> {

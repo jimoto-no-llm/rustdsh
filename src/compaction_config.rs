@@ -151,17 +151,20 @@ impl Options {
     }
 
     pub fn load() -> Result<Self> {
+        const MAX_SETTINGS_BYTES: u64 = 256 * 1024;
         let path = crate::compaction_policy::policy_path();
         let file = match std::fs::File::open(path) {
             Ok(file) => file,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(Self::default())
+            }
             Err(_) => bail!("cannot read compaction settings"),
         };
         let mut text = String::new();
-        file.take(256 * 1024 + 1)
+        file.take(MAX_SETTINGS_BYTES + 1)
             .read_to_string(&mut text)
             .map_err(|_| anyhow::anyhow!("cannot read compaction settings"))?;
-        if text.len() > 256 * 1024 {
+        if text.len() as u64 > MAX_SETTINGS_BYTES {
             bail!("compaction settings exceed size limit");
         }
         // Validate the entire document, including the existing per-model policies.

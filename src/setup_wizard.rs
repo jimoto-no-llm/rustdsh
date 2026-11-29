@@ -253,7 +253,7 @@ mod tests {
                 }
             }
             // Headless Linux runners have no terminal emulator.
-            Err(e) => assert_eq!(e.to_string(), "no terminal emulator found"),
+            Err(error) => assert_eq!(error.to_string(), "no terminal emulator found"),
         }
     }
 

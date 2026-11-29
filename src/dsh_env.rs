@@ -480,7 +480,7 @@ pub(crate) fn build_approval_in(config: &str) -> bool {
                     .next()
                     .unwrap_or_default()
                     .trim()
-                    .trim_matches(|quote| quote == '"' || quote == '\'')
+                    .trim_matches(|quote| matches!(quote, '"' | '\''))
                     .to_ascii_lowercase();
                 flag != "false" && flag != "0"
             }
@@ -494,7 +494,7 @@ pub(crate) fn build_approval_in(config: &str) -> bool {
 /// with any trailing YAML comment dropped.
 fn approves(flag: &str) -> bool {
     let flag = flag.split(" #").next().unwrap_or_default().trim();
-    flag.trim_matches(|quote| quote == '"' || quote == '\'') == "true"
+    flag.trim_matches(|quote| matches!(quote, '"' | '\'')) == "true"
 }
 
 /// Indentation of a raw line: the block under a key is indented further.

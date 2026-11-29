@@ -24,9 +24,9 @@ pub fn default_path() -> String {
 fn read_config(path: &Path) -> Result<serde_json::Value> {
     match std::fs::read(path) {
         Ok(bytes) => Ok(serde_json::from_slice(&bytes)
-            .map_err(|e| anyhow::anyhow!("{}: invalid JSON ({e})", path.display()))?),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(serde_json::json!({})),
-        Err(e) => Err(anyhow::anyhow!("{}: {e}", path.display())),
+            .map_err(|error| anyhow::anyhow!("{}: invalid JSON ({error})", path.display()))?),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(serde_json::json!({})),
+        Err(error) => Err(anyhow::anyhow!("{}: {error}", path.display())),
     }
 }
 

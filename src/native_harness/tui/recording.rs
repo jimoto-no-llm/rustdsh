@@ -318,7 +318,7 @@ impl Pane {
                 }
                 _ => {}
             },
-            Phase::Recording if key.code == KeyCode::Char(' ') || key.code == KeyCode::Enter => {
+            Phase::Recording if matches!(key.code, KeyCode::Char(' ') | KeyCode::Enter) => {
                 self.stop_capture()
             }
             Phase::Ready => match key.code {

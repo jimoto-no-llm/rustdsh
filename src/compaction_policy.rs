@@ -87,7 +87,7 @@ pub fn parse(text: &str) -> Result<Vec<AbsolutePolicy>, String> {
     if object.get("schema").and_then(serde_json::Value::as_u64) != Some(SCHEMA_VERSION) {
         return Err(format!("must have \"schema\": {SCHEMA_VERSION}"));
     }
-    crate::compaction_config::Options::parse(&value).map_err(|e| e.to_string())?;
+    crate::compaction_config::Options::parse(&value).map_err(|error| error.to_string())?;
     let entries = object
         .get("policies")
         .and_then(serde_json::Value::as_array)

@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 const HOST: &str = "http://127.0.0.1:11534";
 const VERSION: &str = "v0.40.14";
+const EXTRACTION_TIMEOUT: Duration = Duration::from_secs(900);
 fn artifact() -> Result<(&'static str, &'static str)> {
     match (std::env::consts::OS, std::env::consts::ARCH) {
         ("linux", "x86_64") => Ok((
@@ -274,16 +275,16 @@ fn install(manager: &Manager) -> Result<()> {
         let uncompressed = scratch.0.join("ollama.tar");
         let mut cmd = std::process::Command::new(node()?);
         cmd.args(["--input-type=module","-e", "import{createReadStream,createWriteStream}from'node:fs';import{createZstdDecompress}from'node:zlib';import{pipeline}from'node:stream/promises';await pipeline(createReadStream(process.argv[1]),createZstdDecompress(),createWriteStream(process.argv[2]));"]).arg(&archive).arg(&uncompressed);
-        command(manager, cmd, Duration::from_secs(900))
+        command(manager, cmd, EXTRACTION_TIMEOUT)
             .map_err(|error| super::operation_error(error, "EXTRACTION_FAILED"))?;
         let mut tar = std::process::Command::new("tar");
         tar.arg("-xf").arg(uncompressed).arg("-C").arg(&dest);
-        command(manager, tar, Duration::from_secs(900))
+        command(manager, tar, EXTRACTION_TIMEOUT)
             .map_err(|error| super::operation_error(error, "EXTRACTION_FAILED"))?;
     } else if asset.ends_with(".tgz") {
         let mut tar = std::process::Command::new("tar");
         tar.arg("-xzf").arg(&archive).arg("-C").arg(&dest);
-        command(manager, tar, Duration::from_secs(900))
+        command(manager, tar, EXTRACTION_TIMEOUT)
             .map_err(|error| super::operation_error(error, "EXTRACTION_FAILED"))?;
     } else {
         #[cfg(windows)]
@@ -300,7 +301,7 @@ fn install(manager: &Manager) -> Result<()> {
                 .arg(&archive)
                 .arg("-Destination")
                 .arg(&dest);
-            command(manager, cmd, Duration::from_secs(900))
+            command(manager, cmd, EXTRACTION_TIMEOUT)
                 .map_err(|error| super::operation_error(error, "EXTRACTION_FAILED"))?;
         }
         #[cfg(not(windows))]

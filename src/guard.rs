@@ -75,6 +75,8 @@ const MAX_NORMALIZED_CANDIDATES: usize = 16;
 const MAX_SHELL_WORDS: usize = 512;
 /// Bound on filesystem probes (canonicalize) per hook invocation.
 const MAX_PATH_PROBES: usize = 8;
+/// Bound on the size of a policy file.
+const MAX_POLICY_BYTES: usize = 64 * 1024;
 
 /// Split one shell command into words, dropping quotes and treating control
 /// operators (semicolon, pipe, ampersand, newline, parentheses, redirections)
@@ -598,7 +600,7 @@ fn valid_tool_input(tool: &str, input: &serde_json::Map<String, serde_json::Valu
 
 fn parse_policy(bytes: &[u8], locale: crate::locale::Locale) -> anyhow::Result<GuardPolicy> {
     anyhow::ensure!(
-        bytes.len() <= 64 * 1024,
+        bytes.len() <= MAX_POLICY_BYTES,
         "{}",
         policy_reason(locale, "policy too large")
     );
@@ -712,12 +714,12 @@ fn read_policy(path: &str, locale: crate::locale::Locale) -> anyhow::Result<Guar
         )
     })?;
     anyhow::ensure!(
-        metadata.len() <= 64 * 1024,
+        metadata.len() <= MAX_POLICY_BYTES as u64,
         "{}",
         policy_reason(locale, "policy too large")
     );
     let mut bytes = Vec::new();
-    file.take(64 * 1024 + 1)
+    file.take(MAX_POLICY_BYTES as u64 + 1)
         .read_to_end(&mut bytes)
         .map_err(|error| {
             anyhow::anyhow!(

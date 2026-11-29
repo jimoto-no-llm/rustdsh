@@ -114,8 +114,8 @@ pub(crate) fn doctor(mode: DoctorMode, locale: locale::Locale) -> anyhow::Result
                 "件のローカルプロファイル"
             )
         )),
-        Err(e) => say(format!(
-            "[rdsh] {}: ({}: {e})",
+        Err(error) => say(format!(
+            "[rdsh] {}: ({}: {error})",
             text("profiles", "配置文件", "プロファイル"),
             text("unreadable", "无法读取", "読み取れません")
         )),

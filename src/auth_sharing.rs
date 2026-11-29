@@ -68,7 +68,9 @@ impl SharingPolicy {
         let path = policy_path(root);
         let bytes = match std::fs::read(&path) {
             Ok(bytes) => bytes,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(Self::default())
+            }
             Err(_) => {
                 anyhow::bail!("credential sharing policy is unreadable; imports are disabled")
             }

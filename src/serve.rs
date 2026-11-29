@@ -18,9 +18,9 @@ fn log_line(message: std::fmt::Arguments<'_>) {
 
 pub fn cmd_serve(port: u16, locale: crate::locale::Locale) -> anyhow::Result<()> {
     let addr = format!("127.0.0.1:{port}");
-    let listener = std::net::TcpListener::bind(&addr).map_err(|e| {
+    let listener = std::net::TcpListener::bind(&addr).map_err(|error| {
         anyhow::anyhow!(
-            "{} {addr}: {e} ({})",
+            "{} {addr}: {error} ({})",
             crate::locale::pick(locale, "cannot listen on", "无法监听", "待受できません"),
             crate::locale::pick(
                 locale,
@@ -80,19 +80,19 @@ pub fn cmd_serve(port: u16, locale: crate::locale::Locale) -> anyhow::Result<()>
                 let token = token.clone();
                 std::thread::spawn(move || {
                     let _slot = slot;
-                    if let Err(e) = handle(s, &token, port, locale) {
-                        log_line(format_args!("[rdsh serve] {e:#}"));
+                    if let Err(error) = handle(s, &token, port, locale) {
+                        log_line(format_args!("[rdsh serve] {error:#}"));
                     }
                 });
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                 // Idle poll quantum: 5 ms keeps shutdown responsive while
                 // capping added accept latency (measured ~93 ms at 100 ms).
                 // Cost is ~200 trivial wakeups/s when fully idle.
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(e) => log_line(format_args!("[rdsh serve] accept: {e}")),
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(error) => log_line(format_args!("[rdsh serve] accept: {error}")),
         }
     }
     Ok(())
@@ -170,7 +170,7 @@ fn handle(
         }
     }
     if (method, path) == ("GET", "/api/file") {
-        return handle_file_download(&mut s, query).map_err(|e| anyhow::anyhow!("{e}"));
+        return handle_file_download(&mut s, query).map_err(|error| anyhow::anyhow!("{error}"));
     }
     let (status, ctype, payload): (u16, &str, Cow<'_, str>) = match (method, path) {
         ("GET", "/") => (

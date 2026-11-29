@@ -62,7 +62,8 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
 pub fn random_token() -> anyhow::Result<String> {
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut bytes = [0u8; 32];
-    getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("OS random source failed: {e}"))?;
+    getrandom::fill(&mut bytes)
+        .map_err(|error| anyhow::anyhow!("OS random source failed: {error}"))?;
     let mut out = String::with_capacity(64);
     for b in bytes {
         out.push(HEX[(b >> 4) as usize] as char);
@@ -165,7 +166,7 @@ fn read_request_until(
             }
             length = Some(value.parse::<usize>().map_err(|_| 413u16)?);
         }
-        if (key == "host" || key == "origin" || key == "x-rdsh-token")
+        if matches!(key.as_str(), "host" | "origin" | "x-rdsh-token")
             && headers.iter().any(|(k, _)| k == &key)
         {
             return Err(400.into());
@@ -210,8 +211,10 @@ fn read_with_deadline(
     stream
         .set_read_timeout(Some(remaining))
         .map_err(|_| 400u16)?;
-    stream.read(chunk).map_err(|e| {
-        if e.kind() == std::io::ErrorKind::TimedOut || e.kind() == std::io::ErrorKind::WouldBlock {
+    stream.read(chunk).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::TimedOut
+            || error.kind() == std::io::ErrorKind::WouldBlock
+        {
             408
         } else {
             400

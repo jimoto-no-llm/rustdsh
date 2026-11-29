@@ -73,7 +73,7 @@ fn scan_local_wrappers(dir: &std::path::Path) -> WrapperScan {
         #[cfg(unix)]
         if name.contains("dsh")
             && (text.starts_with("#!") || text.contains("exec "))
-            && !is_executable_file(&path)
+            && !executable::is_executable(&path)
         {
             scan.non_executable.push(name.clone());
         }
@@ -103,7 +103,7 @@ fn node_wrapper_warnings(
             for line in tokens {
                 for token in line {
                     let base = token.rsplit(['/', '\\']).next().unwrap_or_default();
-                    has_node |= base == "node" || base == "node.exe";
+                    has_node |= matches!(base, "node" | "node.exe");
                     // An explicit `node /path/to/dsh/index.js` entry does not
                     // resolve the `dsh` command, so shadowing cannot break it.
                     // docs/DOCTOR.md promises exactly this exclusion. Do not
@@ -294,45 +294,13 @@ fn referenced_binary_paths(text: &str) -> Vec<String> {
     out
 }
 
-/// Read-only executable probe matching passthrough's is_executable_candidate:
-/// mode bits owned by another permission class must not count.
-fn is_executable_file(path: &std::path::Path) -> bool {
-    let Ok(metadata) = std::fs::metadata(path) else {
-        return false;
-    };
-    if !metadata.is_file() {
-        return false;
-    }
-    #[cfg(unix)]
-    {
-        use std::ffi::CString;
-        use std::os::unix::ffi::OsStrExt;
-        let Ok(c_path) = CString::new(path.as_os_str().as_bytes()) else {
-            return false;
-        };
-        // SAFETY: c_path is NUL-terminated and AT_FDCWD keeps this read-only.
-        unsafe {
-            libc::faccessat(
-                libc::AT_FDCWD,
-                c_path.as_ptr(),
-                libc::X_OK,
-                libc::AT_EACCESS,
-            ) == 0
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        true
-    }
-}
-
 /// A .js entrypoint only has to exist (Node runs it); anything else must be
 /// executable. Mirrors passthrough's runnable-original rule.
 fn usable_original(path: &std::path::Path) -> bool {
     if path.extension().is_some_and(|ext| ext == "js") {
         path.is_file()
     } else {
-        is_executable_file(path)
+        executable::is_executable(path)
     }
 }
 
@@ -349,13 +317,13 @@ fn command_on_path_in(name: &str, path_var: &std::ffi::OsStr) -> Option<std::pat
     let path = std::path::Path::new(name);
     let has_separator = name.contains('/') || (cfg!(windows) && name.contains('\\'));
     if path.is_absolute() || has_separator {
-        if is_executable_file(path) {
+        if executable::is_executable(path) {
             return Some(path.to_path_buf());
         }
         #[cfg(windows)]
         if path.extension().is_none() {
             let with_exe = path.with_extension("exe");
-            if is_executable_file(&with_exe) {
+            if executable::is_executable(&with_exe) {
                 return Some(with_exe);
             }
         }
@@ -392,7 +360,7 @@ fn command_on_path_in(name: &str, path_var: &std::ffi::OsStr) -> Option<std::pat
         .into_iter()
         .take(PATH_SCAN_MAX_DIRS)
         .map(|directory| directory.join(&executable_name))
-        .find(|candidate| is_executable_file(candidate))
+        .find(|candidate| executable::is_executable(candidate))
 }
 
 /// Why one wrapper in the local bin dir cannot run, if the scan can tell. Only
@@ -538,7 +506,7 @@ fn path_binary_hits_in(path_var: &std::ffi::OsStr, base: &str) -> Vec<std::path:
         }
         for name in &names {
             let candidate = dir.join(name);
-            if !is_executable_file(&candidate) {
+            if !executable::is_executable(&candidate) {
                 continue;
             }
             let key = std::fs::canonicalize(&candidate).unwrap_or_else(|_| candidate.clone());
@@ -692,7 +660,7 @@ fn shadow_backup_warnings(
     let mut unrunnable: Option<std::path::PathBuf> = None;
     for name in BACKUPS {
         let candidate = dir.join(name);
-        if is_executable_file(&candidate) {
+        if executable::is_executable(&candidate) {
             return Vec::new();
         }
         if unrunnable.is_none() && candidate.exists() {

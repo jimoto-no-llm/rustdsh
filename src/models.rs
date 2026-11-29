@@ -1356,7 +1356,7 @@ fn strip_comment(value: &str) -> &str {
             if byte == open {
                 quote = None;
             }
-        } else if (byte == b'\'' || byte == b'"')
+        } else if matches!(byte, b'\'' | b'"')
             && matches!(
                 previous,
                 None | Some(b':') | Some(b',') | Some(b'[') | Some(b'{')

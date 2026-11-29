@@ -26,6 +26,9 @@ use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
+use crate::civil_date::{civil_from_days, days_from_civil};
+use crate::js_string::is_js_space;
+
 /// The error the JS module throws with `check(condition, message, conflict)`,
 /// carrying the 409 marker `error.status = 409` the dashboard maps to HTTP.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,24 +105,6 @@ fn keys(value: Option<&Value>, allowed: &[&str]) -> QuestionResult<()> {
 /// `value == null`, the loose check JS uses before an optional access.
 fn is_nullish(value: Option<&Value>) -> bool {
     value.is_none_or(Value::is_null)
-}
-
-/// The ECMAScript `String.prototype.trim` whitespace set.
-fn is_js_space(character: char) -> bool {
-    matches!(
-        character,
-        '\u{0009}'..='\u{000d}'
-            | '\u{0020}'
-            | '\u{00a0}'
-            | '\u{1680}'
-            | '\u{2000}'..='\u{200a}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{202f}'
-            | '\u{205f}'
-            | '\u{3000}'
-            | '\u{feff}'
-    )
 }
 
 /// The UTF-16 code unit count, which is what `value.length` reports in JS.
@@ -482,31 +467,6 @@ fn format_iso(millis: i64) -> String {
         format!("+{year:06}-{month:02}-{day:02}")
     };
     format!("{calendar}T{hour:02}:{minute:02}:{second:02}.{remainder:03}Z")
-}
-
-/// Howard Hinnant's `days_from_civil`: days since 1970-01-01 for a civil date.
-fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
-    let year = if month <= 2 { year - 1 } else { year };
-    let era = if year >= 0 { year } else { year - 399 } / 400;
-    let yoe = year - era * 400;
-    let mp = if month > 2 { month - 3 } else { month + 9 };
-    let doy = (153 * mp + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
-
-/// `civil_from_days`: days since 1970-01-01 back to a civil date.
-fn civil_from_days(days: i64) -> (i64, i64, i64) {
-    let z = days + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    (if m <= 2 { y + 1 } else { y }, m, d)
 }
 
 /// `Number.isFinite(Date.parse(value))`.

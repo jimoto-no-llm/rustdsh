@@ -464,7 +464,7 @@ fn run_one(
     private_dir(&run.join("tmp"))?;
     let mut nonce_bytes = [0_u8; 16];
     getrandom::fill(&mut nonce_bytes)
-        .map_err(|e| anyhow::anyhow!("nonce generation failed: {e}"))?;
+        .map_err(|error| anyhow::anyhow!("nonce generation failed: {error}"))?;
     let nonce: String = nonce_bytes.iter().map(|b| format!("{b:02x}")).collect();
     let expected = format!("{nonce}:49");
     fs::write(

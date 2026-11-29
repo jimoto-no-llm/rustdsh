@@ -11,11 +11,11 @@ fn fixture(response: String) -> (String, std::thread::JoinHandle<(String, serde_
         let mut stream = loop {
             match listener.accept() {
                 Ok((stream, _)) => break stream,
-                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                     assert!(std::time::Instant::now() < deadline, "no fixture request");
                     std::thread::sleep(Duration::from_millis(5));
                 }
-                Err(e) => panic!("{e}"),
+                Err(error) => panic!("{error}"),
             }
         };
         stream.set_nonblocking(false).unwrap();

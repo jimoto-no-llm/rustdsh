@@ -574,7 +574,7 @@ impl Engine {
                 self.with_current_run(run_id, || Ok(()))?;
                 let mut result = match result {
                     Ok(v) => v,
-                    Err(e) => json!({"error":self.redact(&e.to_string()),"executed":false}),
+                    Err(error) => json!({"error":self.redact(&error.to_string()),"executed":false}),
                 };
                 self.redact_value(&mut result);
                 let succeeded = result["executed"] == true

@@ -875,7 +875,7 @@ fn main() -> Result<()> {
                 label.clone(),
                 match result {
                     Ok(v) => v,
-                    Err(e) => json!({"passed":false,"error":e.to_string()}),
+                    Err(error) => json!({"passed":false,"error":error.to_string()}),
                 },
             );
         }

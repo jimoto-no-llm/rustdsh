@@ -5,6 +5,8 @@ use std::io::{BufRead, BufWriter, Write};
 use anyhow::{anyhow, Context, Result};
 use serde_json::{Map, Value};
 
+use crate::js_string::is_js_space;
+
 const MAX_JSON_BYTES: usize = 64 * 1024 * 1024;
 const MAX_RESPONSE_BYTES: usize = MAX_JSON_BYTES - 1024 * 1024;
 const REGISTRY_KEYS: [&str; 5] = ["schema", "revision", "sequence", "requests", "commands"];
@@ -181,29 +183,7 @@ fn js_truthy(value: &Value) -> bool {
 }
 
 fn js_trimmed_nonempty(value: &str) -> bool {
-    !value
-        .trim_matches(|character: char| {
-            matches!(
-                character,
-                '\u{0009}'
-                    | '\u{000a}'
-                    | '\u{000b}'
-                    | '\u{000c}'
-                    | '\u{000d}'
-                    | '\u{0020}'
-                    | '\u{00a0}'
-                    | '\u{1680}'
-                    | '\u{2000}'
-                    ..='\u{200a}'
-                        | '\u{2028}'
-                        | '\u{2029}'
-                        | '\u{202f}'
-                        | '\u{205f}'
-                        | '\u{3000}'
-                        | '\u{feff}'
-            )
-        })
-        .is_empty()
+    !value.trim_matches(is_js_space).is_empty()
 }
 
 fn canonical_time(value: Option<&Value>) -> bool {

@@ -21,7 +21,10 @@ use std::{
 const MAX_TEXT: usize = 256 * 1024;
 const MAX_PNG: usize = 12 * 1024 * 1024;
 const MAX_DOCUMENT: usize = 512 * 1024;
-const MAX_PIXELS: usize = 1600 * 1200;
+const MAX_WIDTH: u32 = 1600;
+const MAX_HEIGHT: u32 = 1200;
+const MAX_PIXELS: usize = (MAX_WIDTH * MAX_HEIGHT) as usize;
+const INITIAL_VIEWPORT: (u32, u32) = (960, 720);
 #[derive(Clone)]
 struct Control {
     id: String,
@@ -131,7 +134,7 @@ fn decode_png(encoded: &str) -> Result<Pixels> {
     let count = (info.width as usize)
         .checked_mul(info.height as usize)
         .context("Web画像の寸法が不正です")?;
-    if count == 0 || count > MAX_PIXELS || info.width > 1600 || info.height > 1200 {
+    if count == 0 || count > MAX_PIXELS || info.width > MAX_WIDTH || info.height > MAX_HEIGHT {
         bail!("Web画像の寸法が上限を超えています");
     }
     let size = reader
@@ -173,7 +176,8 @@ fn decode_png(encoded: &str) -> Result<Pixels> {
 }
 impl Pane {
     pub(super) fn start(backend: &dyn HarnessBackend) -> Result<Self> {
-        backend.request("/api/surface/start", json!({"width":960,"height":720}))?;
+        let (width, height) = INITIAL_VIEWPORT;
+        backend.request("/api/surface/start", json!({"width":width,"height":height}))?;
         Ok(Self {
             state: json!({"status":"starting"}),
             controls: vec![],
@@ -186,7 +190,7 @@ impl Pane {
             handled_prompt: None,
             pixels: None,
             frame_sequence: None,
-            viewport: (960, 720),
+            viewport: INITIAL_VIEWPORT,
             image_area: Rect::default(),
             controls_area: Rect::default(),
             controls_offset: 0,
@@ -226,8 +230,8 @@ impl Pane {
             return;
         }
         let viewport = (
-            (u32::from(cols) * 8).clamp(480, 1600),
-            (u32::from(rows.saturating_sub(7)) * 16).clamp(320, 1200),
+            (u32::from(cols) * 8).clamp(480, MAX_WIDTH),
+            (u32::from(rows.saturating_sub(7)) * 16).clamp(320, MAX_HEIGHT),
         );
         if viewport != self.viewport {
             self.viewport = viewport;

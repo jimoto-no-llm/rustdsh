@@ -19,7 +19,7 @@ pub(crate) fn invoked_as_dsh() -> bool {
         .file_name()
         .and_then(|s| s.to_str())
         // Native Windows installs run as dsh.exe.
-        .is_some_and(|s| s == "dsh" || s == "dsh.exe")
+        .is_some_and(|s| matches!(s, "dsh" | "dsh.exe"))
 }
 
 pub(crate) fn run() {
@@ -57,8 +57,8 @@ pub(crate) fn run() {
             crate::slim::configure(&scfg);
             crate::passthrough::configure_web_search_provider(&scfg);
             crate::tool_security::configure(agent_tool_sandbox(&scfg, false));
-            if let Err(e) = passthrough::exec_raw(&raw, dry, slim) {
-                eprintln!("[rdsh] error: {e:#}");
+            if let Err(error) = passthrough::exec_raw(&raw, dry, slim) {
+                eprintln!("[rdsh] error: {error:#}");
                 std::process::exit(1);
             }
             return;
@@ -87,8 +87,8 @@ pub(crate) fn run() {
     };
     let cli = crate::cli_args::parse_cli(parse_locale);
     // Fail fast on unusable selections (the tool boundary re-validates).
-    if let Err(e) = crate::file_security::validate_share_files(&cli.share_file) {
-        eprintln!("[rdsh] error: {e}");
+    if let Err(error) = crate::file_security::validate_share_files(&cli.share_file) {
+        eprintln!("[rdsh] error: {error}");
         std::process::exit(2);
     }
     if matches!(cli.command.as_ref(), Some(crate::Commands::WorkerGit)) {
@@ -397,7 +397,7 @@ pub(crate) fn run() {
                             println!("{text}");
                             Ok(())
                         }
-                        Err(e) => Err(anyhow::anyhow!(e)),
+                        Err(error) => Err(anyhow::anyhow!(error)),
                     }
                 } else {
                     // Effective values per editable key with their source:
@@ -467,7 +467,7 @@ pub(crate) fn run() {
                         );
                         std::process::exit(2);
                     }
-                    Err(e) => Err(e),
+                    Err(error) => Err(error),
                 }
             }
             SettingsAction::Get { key, json } => match cfg.get_dotted(&key) {
@@ -478,7 +478,7 @@ pub(crate) fn run() {
                                 println!("{text}");
                                 Ok(())
                             }
-                            Err(e) => Err(anyhow::anyhow!(e)),
+                            Err(error) => Err(anyhow::anyhow!(error)),
                         }
                     } else if let Some(s) = v.as_str() {
                         println!("{s}");
@@ -506,7 +506,7 @@ pub(crate) fn run() {
                 match rdsh_config::update(locale, |cfg| {
                     cfg.set_dotted_with_locale(&key, &value, locale)
                 }) {
-                    Err(e) => Err(e),
+                    Err(error) => Err(error),
                     Ok((cfg, ())) => match cfg.get_dotted(&key) {
                         Some(v) => {
                             if v.is_string() {
@@ -518,7 +518,7 @@ pub(crate) fn run() {
                                         println!("{}={text}", key.trim());
                                         Ok(())
                                     }
-                                    Err(e) => Err(anyhow::anyhow!(e)),
+                                    Err(error) => Err(anyhow::anyhow!(error)),
                                 }
                             }
                         }
@@ -534,7 +534,7 @@ pub(crate) fn run() {
             SettingsAction::Unset { key } => {
                 match rdsh_config::update(locale, |cfg| cfg.reset_dotted_with_locale(&key, locale))
                 {
-                    Err(e) => Err(e),
+                    Err(error) => Err(error),
                     Ok(_) => {
                         println!(
                             "{} {} ({})",
@@ -1078,8 +1078,8 @@ pub(crate) fn run() {
             }
         }
     };
-    if let Err(e) = result {
-        match e.downcast::<clap::Error>() {
+    if let Err(error) = result {
+        match error.downcast::<clap::Error>() {
             Ok(error) => crate::cli_args::exit_clap_error(locale, error),
             Err(error) => {
                 let diagnostic = error
@@ -1704,9 +1704,9 @@ mod default_profile_tests {
 
     #[test]
     fn guided_error_without_either() {
-        let err = pick_default_profile(None, false).unwrap_err();
-        assert!(err.contains("RDSH_DEFAULT_PROFILE"), "{err}");
-        assert!(err.contains("--profile"), "{err}");
+        let error = pick_default_profile(None, false).unwrap_err();
+        assert!(error.contains("RDSH_DEFAULT_PROFILE"), "{error}");
+        assert!(error.contains("--profile"), "{error}");
     }
 }
 

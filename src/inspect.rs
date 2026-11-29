@@ -1247,11 +1247,11 @@ fn open_log_file(
     let _ = root;
     if locale == crate::locale::Locale::English {
         return std::fs::File::open(resolved)
-            .map_err(|e| anyhow::anyhow!("cannot open log file: {e}"));
+            .map_err(|error| anyhow::anyhow!("cannot open log file: {error}"));
     }
-    std::fs::File::open(resolved).map_err(|e| {
+    std::fs::File::open(resolved).map_err(|error| {
         anyhow::anyhow!(
-            "{}: {}: {e}",
+            "{}: {}: {error}",
             crate::locale::ui_message(locale, crate::locale::UiMessage::CannotOpenLogFile),
             resolved.display()
         )
@@ -1274,12 +1274,12 @@ fn confine_log_path(
     } else {
         root.join(cand)
     };
-    let resolved = std::fs::canonicalize(&joined).map_err(|e| {
+    let resolved = std::fs::canonicalize(&joined).map_err(|error| {
         if locale == crate::locale::Locale::English {
-            return anyhow::anyhow!("cannot read log file: {e}");
+            return anyhow::anyhow!("cannot read log file: {error}");
         }
         anyhow::anyhow!(
-            "{}: {}: {e}",
+            "{}: {}: {error}",
             crate::locale::ui_message(locale, crate::locale::UiMessage::CannotReadLogFile),
             joined.display()
         )

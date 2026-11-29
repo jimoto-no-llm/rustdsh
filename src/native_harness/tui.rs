@@ -289,8 +289,8 @@ impl App {
                 self.notice.clear();
                 true
             }
-            Err(e) => {
-                self.notice = backend.redact(&e.to_string());
+            Err(error) => {
+                self.notice = backend.redact(&error.to_string());
                 false
             }
         }
@@ -419,7 +419,7 @@ impl App {
                             closed = true;
                         }
                         Ok(false) => {}
-                        Err(e) => pane.report_error(backend.redact(&e.to_string())),
+                        Err(error) => pane.report_error(backend.redact(&error.to_string())),
                     }
                 }
             }
@@ -454,7 +454,7 @@ impl App {
                             self.recording = None;
                         }
                         Ok(false) => {}
-                        Err(e) => pane.report_error(backend.redact(&e.to_string())),
+                        Err(error) => pane.report_error(backend.redact(&error.to_string())),
                     }
                 }
             }
@@ -927,8 +927,8 @@ pub(super) fn run_screen(backend: &dyn HarnessBackend) -> Result<()> {
             {
                 if app.input_visible {
                     if let Some(pane) = &mut app.surface {
-                        if let Err(e) = pane.paste(&value, backend) {
-                            pane.report_error(backend.redact(&e.to_string()));
+                        if let Err(error) = pane.paste(&value, backend) {
+                            pane.report_error(backend.redact(&error.to_string()));
                         }
                     }
                 }
@@ -941,8 +941,8 @@ pub(super) fn run_screen(backend: &dyn HarnessBackend) -> Result<()> {
             {
                 if app.input_visible {
                     if let Some(pane) = &mut app.surface {
-                        if let Err(e) = pane.mouse(mouse, backend) {
-                            pane.report_error(backend.redact(&e.to_string()));
+                        if let Err(error) = pane.mouse(mouse, backend) {
+                            pane.report_error(backend.redact(&error.to_string()));
                         }
                     }
                 }

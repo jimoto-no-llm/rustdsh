@@ -1032,9 +1032,9 @@ fn exec_or_spawn(
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
-        let err = cmd.exec();
+        let error = cmd.exec();
         Err(anyhow::anyhow!(
-            "{}: {err}",
+            "{}: {error}",
             crate::locale::pick(locale, "exec failed", "执行失败", "実行に失敗しました")
         ))
     }
@@ -1047,8 +1047,8 @@ fn exec_or_spawn(
         crate::tmp_guard::cleanup_after_spawn();
         match status {
             Ok(st) => std::process::exit(st.code().unwrap_or(1)),
-            Err(e) => Err(anyhow::anyhow!(
-                "{}: {e}",
+            Err(error) => Err(anyhow::anyhow!(
+                "{}: {error}",
                 crate::locale::pick(locale, "spawn failed", "启动失败", "起動に失敗しました")
             )),
         }

@@ -1288,14 +1288,14 @@ mod tests {
             let mut stream = loop {
                 match listener.accept() {
                     Ok((stream, _)) => break stream,
-                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                         assert!(
                             std::time::Instant::now() < deadline,
                             "no fixture connection"
                         );
                         std::thread::sleep(std::time::Duration::from_millis(5));
                     }
-                    Err(e) => panic!("fixture accept: {e}"),
+                    Err(error) => panic!("fixture accept: {error}"),
                 }
             };
             // Accepted sockets inherit O_NONBLOCK from the listener on BSD.

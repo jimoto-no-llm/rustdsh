@@ -30,6 +30,8 @@ use std::io::Write;
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Map, Value};
 
+use crate::js_string::is_js_space;
+
 /// The five optional report fields, in JS declaration order.
 const REPORT_FIELDS: [&str; 5] = [
     "purpose",
@@ -92,24 +94,6 @@ fn fields(value: &Value, keys: &[&str]) -> bool {
         Some(object) => object.keys().all(|key| keys.contains(&key.as_str())),
         None => false,
     }
-}
-
-/// `String.prototype.trim()`: ECMAScript WhiteSpace plus its line terminators.
-fn is_js_space(ch: char) -> bool {
-    matches!(
-        ch,
-        '\u{0009}'..='\u{000d}'
-            | '\u{0020}'
-            | '\u{00a0}'
-            | '\u{1680}'
-            | '\u{2000}'..='\u{200a}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{202f}'
-            | '\u{205f}'
-            | '\u{3000}'
-            | '\u{feff}'
-    )
 }
 
 /// `text(value, maximum)`: a string whose trimmed length is non-empty and

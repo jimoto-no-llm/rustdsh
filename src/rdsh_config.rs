@@ -627,8 +627,8 @@ pub fn settings_path() -> String {
 pub fn load() -> RdshSettings {
     match try_load() {
         Ok(cfg) => cfg,
-        Err(e) => {
-            eprintln!("[rdsh] error: {e:#}");
+        Err(error) => {
+            eprintln!("[rdsh] error: {error:#}");
             std::process::exit(1);
         }
     }
@@ -641,9 +641,9 @@ pub fn load() -> RdshSettings {
 pub fn load_with_locale(locale: crate::locale::Locale) -> RdshSettings {
     match try_load_with_locale(locale) {
         Ok(cfg) => cfg,
-        Err(e) => {
+        Err(error) => {
             eprintln!(
-                "[rdsh] {}: {e:#}",
+                "[rdsh] {}: {error:#}",
                 crate::locale::message(locale, crate::locale::Message::Error)
             );
             std::process::exit(1);
@@ -704,12 +704,12 @@ pub(crate) fn read_small_config(
     }
     let file = match options.open(path) {
         Ok(file) => file,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(settings_read_error(path, &e, locale)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(settings_read_error(path, &error, locale)),
     };
     let meta = file
         .metadata()
-        .map_err(|e| settings_read_error(path, &e, locale))?;
+        .map_err(|error| settings_read_error(path, &error, locale))?;
     if !meta.is_file() {
         anyhow::bail!("settings file at {path} is not a regular file");
     }
@@ -722,7 +722,7 @@ pub(crate) fn read_small_config(
     let mut raw = String::new();
     file.take(SETTINGS_MAX_BYTES + 1)
         .read_to_string(&mut raw)
-        .map_err(|e| settings_read_error(path, &e, locale))?;
+        .map_err(|error| settings_read_error(path, &error, locale))?;
     if raw.len() as u64 > SETTINGS_MAX_BYTES {
         anyhow::bail!("settings file at {path} exceeds {SETTINGS_MAX_BYTES} bytes");
     }
@@ -740,16 +740,16 @@ fn try_load_at(path: &str, locale: crate::locale::Locale) -> anyhow::Result<Rdsh
     };
     let parsed: serde_json::Value = match serde_json::from_str(&raw) {
         Ok(v) => v,
-        Err(e) => {
+        Err(error) => {
             return Err(anyhow::anyhow!(
-                "{} {path}: {e} {}; {}",
+                "{} {path}: {error} {}; {}",
                 settings_text(
                     locale,
                     "invalid settings file at",
                     "无效的设置文件",
                     "無効な設定ファイル"
                 ),
-                settings_location(locale, e.line(), e.column()),
+                settings_location(locale, error.line(), error.column()),
                 settings_text(
                     locale,
                     "run `rdsh settings init --force` to restore defaults",

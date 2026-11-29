@@ -521,10 +521,10 @@ impl Server {
         let (url, handoff_path, logged_token, has_key_fragment) =
             match rx.recv_timeout(Duration::from_secs(15)) {
                 Ok(values) => values,
-                Err(e) => {
+                Err(error) => {
                     let _ = child.kill();
                     let _ = child.wait();
-                    panic!("server did not become ready: {e}");
+                    panic!("server did not become ready: {error}");
                 }
             };
         assert!(!logged_token, "server must not print the bearer token");
@@ -1203,11 +1203,11 @@ fn web_search_gate_and_real_http_results_and_failure() {
             let mut stream = loop {
                 match listener.accept() {
                     Ok((stream, _)) => break stream,
-                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                         assert!(Instant::now() < deadline, "search never connected");
                         std::thread::sleep(Duration::from_millis(10));
                     }
-                    Err(e) => panic!("{e}"),
+                    Err(error) => panic!("{error}"),
                 }
             };
             // Accepted sockets can inherit the listener's nonblocking mode.

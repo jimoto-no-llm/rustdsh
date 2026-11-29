@@ -1756,9 +1756,9 @@ mod cli_catalog_tests {
             // Some subcommands require positional args (e.g. `search`), so a
             // bare-name parse may legitimately fail — but never with
             // InvalidSubcommand, which is what a missing Commands entry yields.
-            if let Err(e) = Cli::try_parse_from(["rdsh", name]) {
+            if let Err(error) = Cli::try_parse_from(["rdsh", name]) {
                 assert_ne!(
-                    e.kind(),
+                    error.kind(),
                     ErrorKind::InvalidSubcommand,
                     "NATIVE_FIRST entry {name:?} has no matching subcommand"
                 );

@@ -236,13 +236,13 @@ mod tests {
                 let (mut stream, _) = loop {
                     match listener.accept() {
                         Ok(connection) => break connection,
-                        Err(e)
-                            if e.kind() == std::io::ErrorKind::WouldBlock
+                        Err(error)
+                            if error.kind() == std::io::ErrorKind::WouldBlock
                                 && start.elapsed() < Duration::from_secs(5) =>
                         {
                             std::thread::sleep(Duration::from_millis(5))
                         }
-                        Err(e) => panic!("mock accept: {e}"),
+                        Err(error) => panic!("mock accept: {error}"),
                     }
                 };
                 stream.set_nonblocking(false).unwrap();

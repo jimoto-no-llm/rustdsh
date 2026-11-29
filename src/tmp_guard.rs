@@ -578,7 +578,7 @@ mod tests {
     static SWEEP_GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn gate() -> std::sync::MutexGuard<'static, ()> {
-        SWEEP_GATE.lock().unwrap_or_else(|e| e.into_inner())
+        SWEEP_GATE.lock().unwrap_or_else(|error| error.into_inner())
     }
 
     // The pid of a process that already exited: a reliable "dead owner".

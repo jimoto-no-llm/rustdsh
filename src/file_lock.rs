@@ -440,9 +440,9 @@ impl FileLock {
                 .mode(0o600)
                 .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW);
         }
-        let file = options.open(&lock_path).map_err(|e| {
+        let file = options.open(&lock_path).map_err(|error| {
             anyhow::anyhow!(
-                "{} {}: {e}",
+                "{} {}: {error}",
                 lock_text(
                     locale,
                     "cannot open lock file",
