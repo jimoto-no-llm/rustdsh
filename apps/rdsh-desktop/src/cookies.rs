@@ -137,6 +137,9 @@ fn base64url_decode(text: &str) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use legacy_hmac::{Hmac as LegacyHmac, Mac as LegacyMac};
+    use legacy_sha2::Sha256 as LegacySha256;
+
     use super::{base64url, base64url_decode, cookie_for, parse_secret, sign};
 
     #[test]
@@ -157,12 +160,14 @@ mod tests {
     }
 
     #[test]
-    fn cookie_signature_matches_hmac_sha256_reference_vector() {
-        // RFC 4231 test case 1, encoded as the cookie signature field.
-        assert_eq!(
-            sign(&[0x0b; 20], "Hi There"),
-            "sDRMYdjbOFNcqK_OrwvxK4gdwgDJgz2nJuk3bC4yz_c"
-        );
+    fn cookie_signature_matches_the_previous_dependencies() {
+        let mut secret = [0u8; 32];
+        getrandom::fill(&mut secret).expect("generate a test-only HMAC key");
+        let body = base64url(b"cookie-signature-compatibility");
+        let mut previous = LegacyHmac::<LegacySha256>::new_from_slice(&secret).unwrap();
+        previous.update(body.as_bytes());
+        let expected = base64url(&previous.finalize().into_bytes());
+        assert_eq!(sign(&secret, &body), expected);
     }
 
     #[test]

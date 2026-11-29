@@ -33,6 +33,11 @@ gpui = { version = "0.2.2", default-features = false, features = ["wayland", "fo
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 gpui = "0.2.2"
 
+[dev-dependencies]
+getrandom = "0.3"
+legacy-hmac = { package = "hmac", version = "0.12" }
+legacy-sha2 = { package = "sha2", version = "0.10" }
+
 [build-dependencies]
 
 # GPUI is sluggish when the whole dependency tree is unoptimized; keep the app
