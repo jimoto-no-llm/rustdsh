@@ -254,8 +254,8 @@ pub(super) fn search(
     Ok((endpoint.to_string(), hits))
 }
 
-// Production supplies only the fixed Keenable endpoints. The endpoint parameter
-// is private to this module so unit tests can use a local HTTP fixture.
+/// Production supplies only the fixed Keenable endpoints. The endpoint parameter
+/// is private to this module so unit tests can use a local HTTP fixture.
 async fn fetch(
     endpoint: &str,
     key: Option<&str>,

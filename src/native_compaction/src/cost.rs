@@ -1,10 +1,10 @@
-//! 元が取れるかの計算（RQ-05）。
+//! 元が取れるかの計算（RQ-05）
 
 use crate::threshold::ResolvedThreshold;
 
-/// 単価。4 つとも同じ単位で入れる。pi-ai のカタログと同じ並び。
-/// cache_read が 0 の時は、読み出しが無料なので費用削減とは数えない。
-/// cache_write が 0 の時は、書き込みに別の値段がないものとして input で数える。
+/// 単価で、4つとも同じ単位で入れ、並びはpi-aiのカタログに合わせる。
+/// cache_readが0の時は、読み出しが無料なので費用削減とは数えない。
+/// cache_writeが0の時は、書き込みに別の値段がないものとしてinputで数える。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Prices {
     pub input: f64,
@@ -13,41 +13,42 @@ pub struct Prices {
     pub cache_write: f64,
 }
 
-/// 圧縮 1 回の見積もりに使う量。どれもトークン数。
+/// 圧縮1回の見積もりに使う量で、どれもトークン数
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CostInput {
-    /// 対象より前にあって変わらない部分。system やツールの定義。
+    /// 対象より前にあって変わらない部分で、systemやツールの定義
     pub prefix: u64,
-    /// 要約に置き換える部分。
+    /// 要約に置き換える部分
     pub replaced: u64,
-    /// できあがる要約の見積もり。
+    /// できあがる要約の見積もり
     pub summary: u64,
-    /// そのまま残す直近の部分。
+    /// そのまま残す直近の部分
     pub tail: u64,
-    /// 要約の指示。
+    /// 要約の指示
     pub instruction: u64,
-    /// 要約の呼び出しが、会話の先頭のキャッシュを使い回せるか。
-    /// DSH の既定の実装は使い回す。別の接続先に要約させる時は使い回せない。
+    /// 要約の呼び出しが会話の先頭のキャッシュを使い回せるか
+    ///
+    /// DSHの既定の実装は使い回す。別の接続先に要約させる時は使い回せない。
     pub summarizer_reuses_prefix: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BreakEven {
-    /// 圧縮 1 回の費用。
+    /// 圧縮1回の費用
     pub one_time_cost: f64,
-    /// 圧縮の後、1 ターンごとに浮く額。
+    /// 圧縮の後、1ターンごとに浮く額
     pub saving_per_turn: f64,
-    /// 元が取れるターン数。浮く額が 0 以下の時は None。
+    /// 元が取れるターン数で、浮く額が0以下の時はNone
     pub turns: Option<f64>,
 }
 
 /// 元が取れるターン数を出す。
 ///
-/// 圧縮 1 回の費用は、次の 2 つの合計。
-/// 要約の呼び出しの代金。先頭と対象を読ませ、指示を足し、要約を書かせる。
-/// 要約と直近の部分を、キャッシュに書き直す代金。読み出しの単価との差の分。
+/// 圧縮1回の費用は次の2つを足したものになる。
+/// - 要約の呼び出しの代金: 先頭と対象を読ませ、指示を足し、要約を書かせる。
+/// - 要約と直近の部分をキャッシュに書き直す代金: 読み出しの単価との差の分だけかかる。
 ///
-/// 1 ターンで浮く額は「対象 − 要約」にキャッシュ読み出しの単価を掛けた値。
+/// 1ターンで浮く額は「対象 − 要約」にキャッシュ読み出しの単価を掛けた値
 ///
 /// この式は書き手の試算で、集めた資料に載っているものではない。
 pub fn break_even(input: CostInput, prices: Prices) -> BreakEven {
@@ -80,11 +81,11 @@ pub fn break_even(input: CostInput, prices: Prices) -> BreakEven {
     }
 }
 
-/// しきい値の手前で圧縮するかを見る時の材料。
+/// しきい値の手前で圧縮するかを見る時の材料
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EarlyCheck {
     pub break_even: BreakEven,
-    /// この先に続くと見込むターン数。呼ぶ側が決める。
+    /// この先に続くと見込むターン数で、呼ぶ側が決める。
     pub expected_turns: f64,
 }
 
@@ -99,7 +100,7 @@ pub enum Decision {
 }
 
 /// 圧縮するかを決める。
-/// early が None の時は、しきい値を超えた時にだけ圧縮する。native-web はこの形。
+/// earlyがNoneの時は、しきい値を超えた時にだけ圧縮する。native-webはこの形
 pub fn decide(current: u64, threshold: ResolvedThreshold, early: Option<EarlyCheck>) -> Decision {
     if current > threshold.trigger {
         return Decision::CompactOverThreshold;

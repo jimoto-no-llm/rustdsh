@@ -10,7 +10,7 @@
 //!    "v1", a NUL, the brotli quality, a NUL, the gzip level and a NUL,
 //!    followed by relpath NUL size NUL mtime_ns LF for every file sorted by
 //!    relative path; SHA-256 that byte string and keep the first 16 hex chars.
-//! 3. Look for $DSH_HOME/webui/assets/<fingerprint>/manifest.json. When it
+//! 3. Look for `$DSH_HOME/webui/assets/<fingerprint>/manifest.json`. When it
 //!    exists the cache is current and nothing is rebuilt, so warm start-ups pay
 //!    only a directory walk.
 //! 4. Otherwise compress every text asset with brotli q11 and gzip level 6 in
@@ -66,7 +66,7 @@ const COMPRESSIBLE_EXTENSIONS: [&str; 8] =
 /// Build (or reuse) the precompressed cache and return its absolute path.
 ///
 /// dsh_home is the DSH home directory; assets_dir is the installed
-/// <dsh-web-frontend>/dist/assets directory. Returns None when the tree cannot
+/// `<dsh-web-frontend>/dist/assets` directory. Returns None when the tree cannot
 /// be read, an asset cannot be compressed, or the cache cannot be written: the
 /// caller must then launch DSH without RDSH_WEB_ASSETS.
 pub fn prepare(dsh_home: &Path, assets_dir: &Path) -> Option<PathBuf> {
@@ -327,7 +327,7 @@ fn gzip_compress(input: &[u8]) -> Option<Vec<u8>> {
     encoder.finish().ok()
 }
 
-/// Write <rel>.<extension> below the cache directory, creating parents.
+/// Write `<rel>.<extension>` below the cache directory, creating parents.
 fn write_artifact(rel_path: &Path, extension: &str, bytes: &[u8]) -> Option<()> {
     let mut out = rel_path.to_path_buf();
     let name = out.file_name()?.to_str()?;

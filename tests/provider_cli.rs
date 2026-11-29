@@ -2068,7 +2068,7 @@ fn import_writes_only_the_route_whose_key_is_present() {
     let hai = routes.iter().find(|r| r["route"] == "hai").expect("hai");
     assert_eq!(hai["ok"], true);
     assert!(f.patch().contains("hai:"), "{}", f.patch());
-    // commandcode は鍵が無いので登録しない（推測で保存しない）。
+    // commandcodeは鍵が無いので登録しない。推測で保存はしない。
     let commandcode = routes.iter().find(|r| r["route"] == "commandcode");
     if let Some(entry) = commandcode {
         assert_eq!(entry["ok"], false);
@@ -2121,7 +2121,7 @@ fn setup_no_auto_import_leaves_the_patch_untouched() {
     assert_eq!(f.patch(), before);
 }
 
-/// Ollama の互換APIとネイティブAPIを1つのサーバーで返す。
+/// Ollamaの互換APIとネイティブAPIを1つのサーバーで返す。
 fn mock_ollama() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!(
@@ -2193,7 +2193,7 @@ fn ollama_discovery_reads_thinking_per_model() {
     assert!(patch.contains("gpt-oss:20b"), "{patch}");
     assert!(patch.contains("qwen3:8b"), "{patch}");
     assert!(patch.contains("deepseek-r1:8b"), "{patch}");
-    // 各モデルの定義の直後だけを見る（次の "- id:" まで）。
+    // 各モデルの定義の直後から次の"- id:"までだけを見る。
     let block = |id: &str| {
         let tail = patch.split(id).nth(1).unwrap_or_default();
         tail.split("- id:").next().unwrap_or_default().to_string()
@@ -2202,7 +2202,7 @@ fn ollama_discovery_reads_thinking_per_model() {
         block("deepseek-r1:8b").contains("reasoningEfforts"),
         "{patch}"
     );
-    // qwen3 は ON/OFF 型なので段階を書かず、その旨を注記する。
+    // qwen3はON/OFF型なので段階を書かず、その旨を注記する。
     assert!(!block("qwen3:8b").contains("reasoningEfforts"), "{patch}");
     let body = text(&out).to_lowercase();
     assert!(body.contains("on/off"), "{body}");
@@ -2226,7 +2226,7 @@ fn no_probe_leaves_every_model_without_levels() {
     ok(&out);
     let patch = f.patch();
     assert!(patch.contains("deepseek-r1:8b"), "{patch}");
-    // プリセットが記録した gpt-oss は残るが、探索で足したモデルには段階が付かない。
+    // プリセットが記録したgpt-ossは残るが、探索で足したモデルには段階が付かない。
     let after = patch.split("deepseek-r1:8b").nth(1).unwrap_or_default();
     assert!(!after.contains("reasoningEfforts"), "{patch}");
 }
@@ -2247,7 +2247,7 @@ fn a_tiered_model_from_the_probe_gets_its_levels() {
         "tui",
     ]);
     ok(&out);
-    // qwen3 は ON/OFF 型なので段階は書かない。gpt-oss を明示したときだけ段階が付く。
+    // qwen3はON/OFF型なので段階は書かない。gpt-ossを明示したときだけ段階が付く。
     let patch = f.patch();
     assert!(!patch.contains("reasoningEfforts"), "{patch}");
 }

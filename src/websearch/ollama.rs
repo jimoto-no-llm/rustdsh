@@ -1,4 +1,4 @@
-//! Hosted REST contract: https://docs.ollama.com/capabilities/web-search
+//! Hosted REST contract: <https://docs.ollama.com/capabilities/web-search>
 use super::Hit;
 use crate::locale::Locale;
 use std::time::Duration;
@@ -37,8 +37,8 @@ pub(super) fn search(query: &str, limit: usize, locale: Locale) -> anyhow::Resul
         ))
 }
 
-// Only tests can select a different endpoint. Do not route the search credential
-// through OLLAMA_HOST, inference profiles, or URLs returned by search results.
+/// Only tests can select a different endpoint. Do not route the search credential
+/// through OLLAMA_HOST, inference profiles, or URLs returned by search results.
 async fn fetch(
     endpoint: &str,
     key: &str,

@@ -1,8 +1,8 @@
-//! 手元の環境から、どのプロバイダーが使える状態かを割り出す。
+//! 手元の環境からどのプロバイダーが使える状態かを割り出す処理
 //!
-//! dsh 本体は既知のプロバイダーをカタログで解決するので、rdsh が経路を書く
-//! 必要はない。ここでは (1) dsh がそのまま使えるもの、(2) rdsh で経路を
-//! 登録する必要があるもの、を分けて報告する。読み取り専用で、見つけた鍵の
+//! dsh本体は既知のプロバイダーをカタログで解決するので、rdshが経路を書く
+//! 必要はない。ここでは(1) dshがそのまま使えるもの、(2) rdshで経路を
+//! 登録する必要があるものを分けて報告する。読み取り専用で、見つけた鍵の
 //! 値は決して出力しない。
 
 use std::net::{SocketAddr, TcpStream};
@@ -14,9 +14,10 @@ use serde_json::json;
 use crate::locale::{self, Locale};
 use crate::providers;
 
-/// dsh 0.2.1-rc.2 の PROVIDER_DATA（@deepseek-ai/dsh-llm-pi-ai）に載って
-/// いるプロバイダーの抜粋と、その認証に使う環境変数。ここにある id は dsh が
-/// 自分で解決するため、rdsh は経路を書かない。
+/// dsh 0.2.1-rc.2のPROVIDER_DATAに載っているプロバイダーの抜粋と、その認証に使う環境変数
+///
+/// PROVIDER_DATAは@deepseek-ai/dsh-llm-pi-aiにある。
+/// ここにあるidはdshが自分で解決するため、rdshは経路を書かない。
 const DSH_KNOWN: &[(&str, &[&str])] = &[
     ("anthropic", &["ANTHROPIC_API_KEY", "ANTHROPIC_OAUTH_TOKEN"]),
     ("baseten", &["BASETEN_API_KEY"]),
@@ -41,16 +42,16 @@ const DSH_KNOWN: &[(&str, &[&str])] = &[
     ("zai", &["ZAI_API_KEY"]),
 ];
 
-/// 環境変数が入っていれば rdsh の経路を登録できるプリセット。
+/// 環境変数が入っていればrdshの経路を登録できるプリセット
 const ENV_PRESETS: &[(&str, &[&str])] = &[
     ("commandcode", &["COMMANDCODE_API_KEY"]),
     ("hai", &["HAI_API_KEY"]),
     ("sarashina", &["SARASHINA_API_KEY"]),
-    // Ollama Cloud の公式名は OLLAMA_API_KEY。rdsh 側の名前もそのまま受け付ける。
+    // Ollama Cloudの公式名はOLLAMA_API_KEYで、rdsh側の名前もそのまま受け付ける。
     ("ollama-cloud", &["OLLAMA_CLOUD_API_KEY", "OLLAMA_API_KEY"]),
 ];
 
-/// 待ち受けていれば経路を作れるローカルサーバー。
+/// 待ち受けていれば経路を作れるローカルサーバー
 const LOCAL_PORTS: &[(u16, &str)] = &[
     (11434, "ollama"),
     (8080, "llama.cpp"),
@@ -58,7 +59,7 @@ const LOCAL_PORTS: &[(u16, &str)] = &[
     (1234, "LM Studio"),
 ];
 
-/// 他ツールの設定ファイル。存在と中身の形だけを見る。
+/// 他ツールの設定ファイルで、存在と中身の形だけを見る。
 const OTHER_CONFIGS: &[(&str, &str)] = &[
     ("codex", ".codex/auth.json"),
     ("claude", ".claude.json"),
@@ -67,9 +68,9 @@ const OTHER_CONFIGS: &[(&str, &str)] = &[
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum KeyState {
-    /// 環境変数に入っている（そのままコピーできる）。
+    /// 環境変数に入っていてそのままコピーできる。
     Env,
-    /// 別ツールが保存している（rdsh は読まない）。
+    /// 別ツールが保存している。rdshは読まない。
     Elsewhere,
     /// サーバーが認証を求めない。
     NotNeeded,
@@ -88,30 +89,30 @@ impl KeyState {
     }
 }
 
-/// dsh がそのまま使えると分かったプロバイダー。
+/// dshがそのまま使えると分かったプロバイダー
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Known {
     pub provider: &'static str,
     pub evidence: String,
 }
 
-/// rdsh で経路を登録できる（または登録が必要な）候補。
+/// rdshで経路を登録できる、または登録が必要な候補
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Candidate {
     pub preset: String,
-    /// local-openai のときだけ、経路 id を上書きする。
+    /// local-openaiのときだけ経路idを上書きする。
     pub route_id: Option<String>,
     pub label: String,
     pub base_url: Option<String>,
     pub key_state: KeyState,
     pub models: Vec<String>,
-    /// 例: env:MOONSHOT_API_KEY, opencode:opencode.jsonc, port:11434。
+    /// 例: env:MOONSHOT_API_KEY, opencode:opencode.jsonc, port:11434
     pub source: String,
     pub note: Option<String>,
 }
 
 impl Candidate {
-    /// 今すぐ経路を書けるか。鍵が要るのに手掛かりが無いものは書かない。
+    /// 今すぐ経路を書けるかを調べる。鍵が要るのに手掛かりが無いものは書かない。
     fn writable(&self) -> bool {
         matches!(self.key_state, KeyState::Env | KeyState::NotNeeded)
     }
@@ -121,7 +122,7 @@ impl Candidate {
     }
 }
 
-/// 検出に使う環境。テストから差し替えられるようにまとめて渡す。
+/// 検出に使う環境で、テストから差し替えられるようにまとめて渡す。
 pub(crate) struct Scan<'a> {
     pub home: Option<PathBuf>,
     pub config: Option<PathBuf>,
@@ -154,7 +155,7 @@ impl Scan<'static> {
     }
 }
 
-/// 検出結果。
+/// 検出結果
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct Detected {
     pub known: Vec<Known>,
@@ -164,11 +165,11 @@ pub(crate) struct Detected {
 pub(crate) fn detect(scan: &Scan<'_>) -> Detected {
     let mut out = Detected::default();
 
-    // 1. dsh がそのまま使えるプロバイダー。
+    // 1. dshがそのまま使えるプロバイダー
     let stored = dsh_stored_refs(scan);
     for (provider, envs) in DSH_KNOWN {
         let hit = envs.iter().find(|name| (scan.getenv)(name).is_some());
-        // dsh は環境変数名でキーを保存するので、名前で突き合わせる。
+        // dshは環境変数名でキーを保存するので、名前で突き合わせる。
         let stored_name = stored.iter().find(|name| envs.contains(&name.as_str()));
         let evidence = match (hit, stored_name) {
             (Some(name), _) => format!("env:{name}"),
@@ -199,7 +200,7 @@ pub(crate) fn detect(scan: &Scan<'_>) -> Detected {
         });
     }
 
-    // 2. rdsh で登録する候補: 環境変数。
+    // 2. rdshで登録する候補: 環境変数
     for (preset, names) in ENV_PRESETS {
         let present = names
             .iter()
@@ -240,7 +241,7 @@ pub(crate) fn detect(scan: &Scan<'_>) -> Detected {
         });
     }
 
-    // 3. rdsh で登録する候補: 待ち受け中のローカルサーバー。
+    // 3. rdshで登録する候補: 待ち受け中のローカルサーバー
     for (port, label) in LOCAL_PORTS {
         if !(scan.port_open)(*port) {
             continue;
@@ -270,7 +271,7 @@ pub(crate) fn detect(scan: &Scan<'_>) -> Detected {
         }
     }
 
-    // 4. rdsh で登録する候補: OpenCode の独自プロバイダー。
+    // 4. rdshで登録する候補: OpenCodeの独自プロバイダー
     for path in opencode_paths(scan) {
         let Some(doc) = read_jsonc(&path) else {
             continue;
@@ -317,7 +318,7 @@ pub(crate) fn detect(scan: &Scan<'_>) -> Detected {
     out
 }
 
-/// 同じ接頭辞で終わりだけ違うキー名（COMMANDCODE_GOAT_API_KEY など）。
+/// COMMANDCODE_GOAT_API_KEYのように同じ接頭辞で終わりだけ違うキー名を探す。
 fn similar_ref(stored: &[String], env: &str) -> Option<String> {
     let prefix = env.trim_end_matches("API_KEY");
     if prefix.is_empty() {
@@ -346,7 +347,7 @@ fn dsh_stored_refs(scan: &Scan<'_>) -> Vec<String> {
             if !line.starts_with(' ') && !line.trim().is_empty() {
                 break;
             }
-            // 行は "  NAME: <秘密の値>" なので、名前だけを取り出す。
+            // 行は"  NAME: <秘密の値>"なので、名前だけを取り出す。
             let name = line.trim().split(':').next().unwrap_or_default().trim();
             if !name.is_empty() {
                 out.push(name.to_string());
@@ -356,7 +357,7 @@ fn dsh_stored_refs(scan: &Scan<'_>) -> Vec<String> {
     out
 }
 
-/// 設定ファイルに鍵らしき項目があるか。値は読まない。
+/// 設定ファイルに鍵らしき項目があるかを調べる。値は読まない。
 fn file_mentions_key(path: &Path) -> bool {
     let Ok(meta) = std::fs::metadata(path) else {
         return false;
@@ -411,7 +412,7 @@ fn opencode_has_key(scan: &Scan<'_>, id: &str) -> bool {
     doc.get(id).is_some()
 }
 
-/// 人間向けの表示。
+/// 人間向けに表示する。
 pub(crate) fn print(detected: &Detected, locale: Locale) {
     if detected.known.is_empty() && detected.candidates.is_empty() {
         println!(
@@ -633,8 +634,8 @@ pub(crate) fn cmd_import(
     Ok(())
 }
 
-/// setup からの自動登録。書き込める経路だけを対象にし、既にある経路は触らない。
-/// 追加できた経路名を返す。鍵は決して作らない（無いものは対象外）。
+/// setupから自動で登録する。書き込める経路だけを対象にし、既にある経路は触らない。
+/// 追加できた経路名を返す。鍵は決して作らず、無いものは対象外にする。
 pub(crate) fn auto_import(
     profile: &str,
     configured_default_profile: &str,
@@ -694,12 +695,12 @@ fn auto_import_detected(
     added
 }
 
-/// 既に設定に書かれている経路ID（読み取りのみ）。
+/// 既に設定に書かれている経路IDを読み取って返す。
 pub(crate) fn registered_routes(profile: &str, locale: Locale) -> Vec<String> {
     providers::configured_route_ids(profile, locale)
 }
 
-/// rdsh setup とその status JSON に差し込むための検出結果。
+/// rdsh setupとそのstatus JSONに差し込むための検出結果を返す。
 pub(crate) fn detected_json(profile: &str) -> serde_json::Value {
     let detected = detect(&Scan::real());
     let existing = providers::configured_route_ids(profile, Locale::Japanese);
@@ -716,7 +717,7 @@ pub(crate) fn detected_json(profile: &str) -> serde_json::Value {
     value
 }
 
-/// rdsh setup の案内に続けて出す短い要約。読み取りのみで、何も書かない。
+/// rdsh setupの案内に続けて短い要約を出す。読み取りだけで何も書かない。
 pub(crate) fn print_setup_block(locale: Locale, registered: &[String]) {
     let detected = detect(&Scan::real());
     if detected.known.is_empty() && detected.candidates.is_empty() {

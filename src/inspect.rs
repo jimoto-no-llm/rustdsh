@@ -32,7 +32,7 @@ pub fn dsh_home() -> String {
     })
 }
 
-// Civil date from epoch secs (Howard Hinnant algorithm), UTC. No chrono needed.
+/// Civil date from epoch secs (Howard Hinnant algorithm), UTC. No chrono needed.
 fn format_time(t: std::time::SystemTime) -> String {
     let secs = t
         .duration_since(std::time::UNIX_EPOCH)
@@ -312,6 +312,8 @@ fn scan_project(pdir: &std::path::Path, proj: &str) -> Vec<Session> {
     v
 }
 
+/// Total bytes of the regular files directly in `dir`, the newest mtime in Unix
+/// milliseconds, and that mtime formatted for display (`-` when there is none).
 fn dir_size_mtime(dir: &std::path::Path) -> (u64, u64, String) {
     let mut bytes = 0u64;
     let mut mtime = 0u64;
@@ -1072,6 +1074,8 @@ fn file_meta(path: &std::path::Path) -> Option<(u64, u64)> {
     file_metadata(&file)
 }
 
+/// The mtime in Unix milliseconds and the length in bytes of a regular file.
+/// `None` when it is not a regular file or its metadata cannot be read.
 fn file_metadata(file: &std::fs::File) -> Option<(u64, u64)> {
     let md = file.metadata().ok()?;
     if !md.is_file() {
@@ -1338,8 +1342,8 @@ pub fn cmd_logs(
                 (p, handle)
             }
             None => {
-                // 専用の NoLogs を使う。汎用 NoDirectory だと英語が
-                // "no logs dir at" になり、非英語では kind が未翻訳で残る。
+                // 専用のNoLogsを使う。汎用NoDirectoryだと英語が
+                // "no logs dir at"になり、非英語ではkindが未翻訳で残る。
                 println!(
                     "# {} {dir}",
                     crate::locale::ui_message(locale, crate::locale::UiMessage::NoLogs)

@@ -1190,7 +1190,7 @@ fn cli_tokens_prune_compact_search_logs_guard_and_settings_work_together() {
 #[test]
 fn web_search_gate_and_real_http_results_and_failure() {
     let f = Fixture::new();
-    // search-web は既定ON。ゲートの確認は明示的な opt-out で行う。
+    // search-webは既定ONなので、ゲートの確認は明示的なopt-outで行う。
     f.settings(json!({"features":{"search-web":false}}));
     assert!(!f.run(&["search-web", "hello"], b"").status.success());
     for status in [200, 503] {
@@ -1248,12 +1248,12 @@ fn web_search_gate_and_real_http_results_and_failure() {
     }
 }
 
-/// #388: 2文字ASCII語（CI/UI/Go）のセッション検索が0件にならない。
+/// #388: CI/UI/Goのような2文字ASCII語のセッション検索が0件にならない。
 ///
-/// セッション本文は Unix 専用の no-follow open（`file_security::Root`）でしか
-/// 読めないため、Windows では元から `# sessions (0)` になる。そこでここでは
+/// セッション本文はUnix専用のno-follow open（`file_security::Root`）でしか
+/// 読めないため、Windowsでは元から`# sessions (0)`になる。そこでここでは
 /// 「検索語を受け付けて正常終了し、セッション節を必ず出す」ことだけを共通で見て、
-/// 実際のヒットは Unix でのみ検証する。語の採否そのものは src/context.rs の
+/// 実際のヒットはUnixでのみ検証する。語の採否そのものはsrc/context.rsの
 /// 単体テスト（two_char_ascii_terms_are_searchable）が全OSで担保する。
 #[test]
 fn context_search_finds_two_char_ascii_terms() {
@@ -1287,7 +1287,7 @@ fn context_search_finds_two_char_ascii_terms() {
     }
 }
 
-/// #389: tokens/compute の chars は文字数（Unicode scalar 数）。
+/// #389: tokens/computeのcharsは文字数で、Unicode scalarの数である。
 #[test]
 fn tokens_chars_counts_characters_not_bytes() {
     let f = Fixture::new();

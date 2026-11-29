@@ -66,8 +66,8 @@ fn rdsh_named(program: &str) -> bool {
     name.strip_suffix(".exe").unwrap_or(name) == "rdsh"
 }
 
-// Recognize POSIX quoted words without executing expansions or shell syntax.
-// Malformed or compound commands are conservatively left to their owner.
+/// Recognize POSIX quoted words without executing expansions or shell syntax.
+/// Malformed or compound commands are conservatively left to their owner.
 fn shell_tokens(command: &str) -> Option<Vec<String>> {
     let mut chars = command.chars().peekable();
     let mut tokens = Vec::new();

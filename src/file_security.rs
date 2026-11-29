@@ -244,6 +244,8 @@ unsafe extern "system" {
     ) -> u32;
 }
 
+/// The file attributes and hard-link count reported by GetFileInformationByHandle,
+/// or `None` when the call fails.
 #[cfg(windows)]
 fn windows_handle_information(file: &std::fs::File) -> Option<(u32, u32)> {
     use std::os::windows::io::AsRawHandle;

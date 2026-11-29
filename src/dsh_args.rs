@@ -350,8 +350,8 @@ mod tests {
         }
     }
 
-    /// `--profile` と `--patch` は値欠落をエラーにするので、この旗も揃える。
-    /// 黙って落とすと「テンプレート初期化なしの boot」に化ける。
+    /// `--profile`と`--patch`は値欠落をエラーにするので、この旗も揃える。
+    /// 黙って落とすと「テンプレート初期化なしのboot」に化ける。
     #[test]
     fn from_default_profile_without_value_is_rejected() {
         match split_launcher_args(None, sv(&["rescue", "--from-default-profile"])) {

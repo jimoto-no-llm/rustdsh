@@ -1,25 +1,25 @@
-// rdsh guard: tiny hook command for hooks.json (Claude Code / Codex bridges).
-// Scans stdin (hook JSON or raw text) for deny patterns and blocks on match.
-// Exit 2 = block with reason on stderr; exit 0 = no deny decision.
-//
-// Policy notes (Bucket C, issues #29/#30/#32/#33):
-// - #29 legacy deny patterns are structural (`a*b`, anchors), not semantic
-//   allow-lists; opt-in --policy-file classifies supported file operations.
-// - #33 external input: match JSON string values separately so anchors cannot
-//   be displaced by metadata. Reject malformed and oversized hook input.
-// - #32 credential hygiene: prefer narrow deny globs (e.g. `*.credentials.yaml*`)
-//   shared minimally per call, not broad secrets dumped into the prompt.
-// - #30 approval ledger: JSON mode emits a block decision or no decision (`{}`).
-//   Deny-list misses must never bypass the host's approval policy.
-// - Boundary note: this is a best-effort misoperation guard, not a sandbox.
-//   Patterns are bypassable by construction (case, splitting, aliases), so
-//   critical operations must rely on tool isolation, not on deny-list hits.
-// - #29 structured policy is opt-in: only known file tool schemas are classified;
-//   shell commands and unknown tools stay blocked rather than guessed.
-// - Priority 3 shell hardening: command strings are quote-stripped, tokenized and
-//   variable-expanded into bounded candidate texts before the same structural
-//   patterns match, and path arguments are folded/resolved against the hook cwd.
-//   Candidates only add matches; a pattern never becomes an allow-list.
+//! rdsh guard: tiny hook command for hooks.json (Claude Code / Codex bridges).
+//! Scans stdin (hook JSON or raw text) for deny patterns and blocks on match.
+//! Exit 2 = block with reason on stderr; exit 0 = no deny decision.
+//!
+//! Policy notes (Bucket C, issues #29/#30/#32/#33):
+//! - #29 legacy deny patterns are structural (`a*b`, anchors), not semantic
+//!   allow-lists; opt-in --policy-file classifies supported file operations.
+//! - #33 external input: match JSON string values separately so anchors cannot
+//!   be displaced by metadata. Reject malformed and oversized hook input.
+//! - #32 credential hygiene: prefer narrow deny globs (e.g. `*.credentials.yaml*`)
+//!   shared minimally per call, not broad secrets dumped into the prompt.
+//! - #30 approval ledger: JSON mode emits a block decision or no decision (`{}`).
+//!   Deny-list misses must never bypass the host's approval policy.
+//! - Boundary note: this is a best-effort misoperation guard, not a sandbox.
+//!   Patterns are bypassable by construction (case, splitting, aliases), so
+//!   critical operations must rely on tool isolation, not on deny-list hits.
+//! - #29 structured policy is opt-in: only known file tool schemas are classified;
+//!   shell commands and unknown tools stay blocked rather than guessed.
+//! - Priority 3 shell hardening: command strings are quote-stripped, tokenized and
+//!   variable-expanded into bounded candidate texts before the same structural
+//!   patterns match, and path arguments are folded/resolved against the hook cwd.
+//!   Candidates only add matches; a pattern never becomes an allow-list.
 
 use std::path::{Path, PathBuf};
 

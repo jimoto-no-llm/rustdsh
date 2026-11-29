@@ -1,12 +1,12 @@
 //! Unified settings backed by `$DSH_HOME/rdsh.json` (schema v1).
 //!
-//! `serde_json` + `anyhow` + `std` のみを使います。
-//! ファイル欠落は既定値にフォールバックし、不正値は clamp/切詰めで吸収します。
-//! 存在するのに壊れた JSON は既定値に置き換えず hard error にします
-//!（guard.deny 空での fail-open 起動と `settings set` による上書き消去を防ぐため）。
-//! 旧 `rdsh-context.json` は読み取り専用で context 節の補完に使います（書き込みません）。
+//! `serde_json` + `anyhow` + `std`のみを使う。
+//! ファイル欠落は既定値にフォールバックし、不正値はclamp/切詰めで吸収する。
+//! 存在するのに壊れたJSONは、guard.deny空でのfail-open起動と`settings set`による
+//! 上書き消去を防ぐため、既定値に置き換えずhard errorにする。
+//! 旧`rdsh-context.json`は読み取り専用でcontext節の補完に使う。書き込みはしない。
 
-/// rdsh.json のスキーマ版。
+/// rdsh.jsonのスキーマ版
 pub const SCHEMA_VERSION: u32 = 1;
 
 const MAX_ITEMS: usize = 50;
@@ -30,7 +30,7 @@ pub(crate) fn canonical_rustxng_profile(value: &str) -> Option<&'static str> {
 
 // ---- top-level ----
 
-/// rdsh.json 全体 (schema v1)。
+/// rdsh.json全体(schema v1)
 #[derive(Debug, Clone, PartialEq)]
 pub struct RdshSettings {
     pub schema: u32,
@@ -272,7 +272,7 @@ pub fn feature_default(id: &str) -> bool {
     feature_def(id).is_some_and(|f| f.default)
 }
 
-/// `features` 節: 明示された on/off のみ保持する。未記載の id は既定値に従う。
+/// 明示されたon/offのみ保持する`features`節で、未記載のidは既定値に従う。
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct FeaturesSection {
     pub values: std::collections::BTreeMap<String, bool>,
@@ -303,8 +303,8 @@ impl FeaturesSection {
     }
 }
 
-/// 最終的な on/off。`features.<id>` が明示されていればそれが最優先で、未記載なら
-/// 旧キー（extras.enable / beta.context_engine / discord.enabled）を見て、
+/// 最終的なon/offを返す。`features.<id>`が明示されていればそれが最優先で、未記載なら
+/// 旧キーのextras.enable / beta.context_engine / discord.enabledを見て、
 /// それも無ければ既定値に従う。
 pub fn feature_enabled(cfg: &RdshSettings, id: &str) -> bool {
     if let Some(on) = cfg.features.values.get(id) {
@@ -461,7 +461,7 @@ pub struct BenchSection {
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SetupSection {
-    /// 0 = ランダムポート。
+    /// 0 = ランダムポート
     pub web_port: u16,
 }
 
@@ -607,9 +607,9 @@ impl Default for RdshSettings {
     }
 }
 
-// ---- public API (Lead の main 配線用: シグネチャ厳守) ----
+// ---- public API: Leadのmain配線用でシグネチャ厳守 ----
 
-/// `$DSH_HOME/rdsh.json` のパス。
+/// `$DSH_HOME/rdsh.json`のパスを返す。
 pub fn settings_path() -> String {
     std::path::Path::new(&crate::inspect::dsh_home())
         .join("rdsh.json")
@@ -617,13 +617,13 @@ pub fn settings_path() -> String {
         .into_owned()
 }
 
-/// 設定を読み込む。ファイル欠落は既定値、不正値は clamp/切詰めで吸収する。
-/// context 節が未設定/nullなら旧 rdsh-context.json で補完する（読み取り専用）。
+/// 設定を読み込む。ファイル欠落は既定値、不正値はclamp/切詰めで吸収する。
+/// context節が未設定/nullなら旧rdsh-context.jsonを読み取り専用で使って補完する。
 ///
-/// 存在するのに壊れた JSON は fail-open しない: エラーを出して exit(1) で
-/// 終了する（guard.deny 空での起動を防ぐため）。表示形式は main の cmd
-/// エラー処理 (`[rdsh] error: ...` + exit(1)) に合わせている。
-/// テストや Result が欲しい呼び出し側は [`try_load`] を使う。
+/// 存在するのに壊れたJSONはfail-openしない: guard.deny空での起動を防ぐため、
+/// エラーを出してexit(1)で終了する。表示形式はmainのcmd
+/// エラー処理(`[rdsh] error: ...` + exit(1))に合わせている。
+/// テストやResultが欲しい呼び出し側は[`try_load`]を使う。
 pub fn load() -> RdshSettings {
     match try_load() {
         Ok(cfg) => cfg,
@@ -657,9 +657,10 @@ pub fn try_load_with_locale(locale: crate::locale::Locale) -> anyhow::Result<Rds
     try_load_at(&path, locale)
 }
 
-/// `load` の実体。ファイル欠落は既定値 (Ok) を返し、有効な設定の
-/// 読み込み結果は従来と同一。存在するのに壊れた JSON はファイルパス・
-/// 行/列・復旧手順つきの Err を返す（guard 系設定の fail-open 禁止）。
+/// `load`の実体で、結果をResultで返す。
+/// ファイル欠落は既定値(Ok)を返し、有効な設定の読み込み結果は従来と同一にする。
+/// guard系設定のfail-openを防ぐため、存在するのに壊れたJSONは
+/// ファイルパス・行/列・復旧手順つきのErrを返す。
 pub fn try_load() -> anyhow::Result<RdshSettings> {
     try_load_with_locale(crate::locale::Locale::English)
 }
@@ -821,7 +822,7 @@ pub(crate) fn initialize(force: bool, locale: crate::locale::Locale) -> anyhow::
 }
 
 impl RdshSettings {
-    /// `mkdir -p` した上で mode 600 相当で保存する。
+    /// `mkdir -p`した上でmode 600相当で保存する。
     #[cfg(test)]
     pub fn save(&self) -> anyhow::Result<()> {
         let path = settings_path();
@@ -965,13 +966,13 @@ impl RdshSettings {
         out
     }
 
-    /// 不正値の吸収（to_value 経由の正規化）。
+    /// to_valueを経由して正規化し、不正値を吸収する。
     fn sanitize(&mut self) {
         let v = self.to_value();
         *self = Self::from_value_raw(&v);
     }
 
-    /// sanitize の再帰を避ける素朴な正規化。
+    /// sanitizeの再帰を避けて素朴に正規化する。
     fn from_value_raw(v: &serde_json::Value) -> Self {
         let mut out = Self {
             schema: SCHEMA_VERSION,
@@ -1141,15 +1142,15 @@ impl RdshSettings {
         })
     }
 
-    /// dotted key (`section.field`) の現在値を JSON で返す。section単体も可。
+    /// dotted key (`section.field`)の現在値をJSONで返す。section単体も可
     pub fn get_dotted(&self, key: &str) -> Option<serde_json::Value> {
         let v = self.to_value();
         let key = key.trim().trim_matches('.');
         if key.is_empty() || key == "all" {
             return Some(v);
         }
-        // set_dotted が受理する旧別名は読み出しでも解決する。解決しないと
-        // 保存に成功した直後の読み戻しが失敗し、成功した set が exit 1 になる。
+        // set_dottedが受理する旧別名は読み出しでも解決する。解決しないと
+        // 保存に成功した直後の読み戻しが失敗し、成功したsetがexit 1になる。
         let key = match key {
             "context.files" => "context.working_files",
             other => other,
@@ -1161,7 +1162,7 @@ impl RdshSettings {
         Some(cur.clone())
     }
 
-    /// dotted keyへ値を設定する。不正キーはErr。保存は呼び出し側が行う。
+    /// dotted keyへ値を設定する。不正キーはErrで、保存は呼び出し側が行う。
     pub fn set_dotted(&mut self, key: &str, raw: &str) -> anyhow::Result<()> {
         self.set_dotted_with_locale(key, raw, crate::locale::Locale::English)
     }
@@ -1333,7 +1334,7 @@ impl RdshSettings {
         locale: crate::locale::Locale,
     ) -> anyhow::Result<()> {
         let key = key.trim().trim_matches('.').to_string();
-        // 先に未知キー判定（d を動かす前に）
+        // dを動かす前に未知キーを判定する。
         let known_section = matches!(
             key.as_str(),
             "general"
@@ -1412,7 +1413,7 @@ impl RdshSettings {
                 self.features.values.remove(id);
             }
             _ => {
-                // 単項目は既定節から写す
+                // 単項目は既定節から写す。
                 self.set_dotted_fallback(&key, &d, locale)?;
             }
         }
@@ -1442,11 +1443,11 @@ impl RdshSettings {
         } else {
             serde_json::to_string(&v).unwrap_or_default()
         };
-        // 空文字の扱い: 文字列節はそのまま空に戻す
+        // 空文字の扱い: 文字列節はそのまま空に戻す。
         self.set_dotted_with_locale(key, &raw, locale)
     }
 
-    /// 設定キー一覧（help用）。
+    /// help用の設定キー一覧を返す。
     pub fn keys() -> &'static [&'static str] {
         &[
             "general.slim(bool)",
@@ -1507,7 +1508,7 @@ impl RdshSettings {
         ]
     }
 
-    /// feature スイッチのキー一覧（help用）。
+    /// help用のfeatureスイッチのキー一覧を返す。
     pub fn feature_keys() -> Vec<String> {
         FEATURES
             .iter()
@@ -1521,7 +1522,7 @@ impl RdshSettings {
             .collect()
     }
 
-    /// 全 feature の実効値（`rdsh features --json` 用）。
+    /// `rdsh features --json`用に全featureの実効値を返す。
     pub fn feature_state(cfg: &RdshSettings) -> Vec<serde_json::Value> {
         FEATURES
             .iter()
@@ -1538,7 +1539,7 @@ impl RdshSettings {
     }
 }
 
-// ---- legacy (旧 rdsh-context.json: 読み取り専用) ----
+// ---- legacy: 旧rdsh-context.jsonは読み取り専用 ----
 
 fn legacy_context_path() -> String {
     std::path::Path::new(&crate::inspect::dsh_home())
@@ -1547,7 +1548,7 @@ fn legacy_context_path() -> String {
         .into_owned()
 }
 
-/// context 節が未設定なら旧ファイルで項目ごとに補完する。
+/// context節が未設定なら旧ファイルで項目ごとに補完する。
 /// 旧ファイルへの書き込みはしない。
 fn complement_from_legacy(
     cfg: &mut RdshSettings,
@@ -1903,13 +1904,13 @@ fn parse_list(raw: &str, max_chars: usize) -> Vec<String> {
 }
 
 fn split_list(s: &str, max_chars: usize) -> Vec<String> {
-    // 改行・カンマ区切りを許容し、JSON配列でなくても1行1件で入る
+    // 改行・カンマ区切りを許容し、JSON配列でなくても1行1件で入る。
     let mut out = vec![];
     for part in s.split(['\n', ',']).map(str::trim) {
         if part.is_empty() {
             continue;
         }
-        // 余分な引用を剥がす
+        // 余分な引用を剥がす。
         let t = part.trim_matches('"').trim_matches('\'').trim();
         if t.is_empty() {
             continue;
@@ -1972,7 +1973,7 @@ mod rdsh_config_tests {
         crate::test_support::env_lock()
     }
 
-    /// DSH_HOME を一時 dir に向けて f を実行する（復元・後片付けつき）。
+    /// DSH_HOMEを一時dirに向けてfを実行し、復元と後片付けもする。
     fn with_home(tag: &str, f: impl FnOnce(&str)) {
         let _guard = lock();
         let pid = std::process::id();
@@ -2077,7 +2078,7 @@ mod rdsh_config_tests {
                 err.contains("settings init --force"),
                 "recovery hint missing: {err}"
             );
-            // 壊れファイルは既定値に置き換えない（fail-open 禁止）。
+            // 壊れファイルは既定値に置き換えない。fail-openは禁止
             assert_eq!(
                 std::fs::read_to_string(&p).unwrap(),
                 "{\n  \"search\": {\n    oops\n"
@@ -2294,7 +2295,7 @@ mod rdsh_config_tests {
                 .to_string(),
             )
             .unwrap();
-            // rdsh.json は作らない: 補完は読み取り専用。
+            // rdsh.jsonは作らない: 補完は読み取り専用
             let c = load();
             assert_eq!(c.context.token_budget, 6000);
             assert!(!c.context.enable_verifier);
@@ -2302,7 +2303,7 @@ mod rdsh_config_tests {
             assert_eq!(c.context.goal, "旧ファイルのgoal");
             assert_eq!(c.context.working_files, vec!["src/tokens.rs".to_string()]);
             assert_eq!(c.context.open_tasks, vec!["packing評価".to_string()]);
-            // 旧ファイルの opt-out を無言で無視しない（既定 true のときだけ補完する）。
+            // 旧ファイルのopt-outを無言で無視しない。既定trueのときだけ補完する。
             assert!(!c.context.include_git_diff);
             assert!(!std::path::Path::new(&settings_path()).exists());
 
@@ -2344,8 +2345,8 @@ mod rdsh_config_tests {
         c.set_dotted("context.working_files", "src/a.rs, src/b.rs")
             .unwrap();
         assert_eq!(c.context.working_files.len(), 2);
-        // 旧別名 context.files は set が受理するので get でも解決できること
-        // （解決しないと main.rs の読み戻しが失敗し、保存済みなのに exit 1 になる）。
+        // 旧別名context.filesはsetが受理するので、getでも解決できることを確かめる。
+        // 解決しないとcli_dispatch.rsの読み戻しが失敗し、保存済みなのにexit 1になる。
         c.set_dotted("context.files", "src/c.rs").unwrap();
         assert_eq!(
             c.get_dotted("context.files").unwrap(),
@@ -2403,8 +2404,8 @@ mod rdsh_config_tests {
     #[test]
     fn feature_enabled_precedence_and_defaults() {
         let mut c = RdshSettings::default();
-        // 既定値: discord/telemetry は off、sound/gitview/search-web は on、
-        // 未知 id は false。
+        // 既定値: discord/telemetryはoff、sound/gitview/search-webはon、
+        // 未知idはfalse
         assert!(!feature_enabled(&c, "discord"));
         assert!(!feature_enabled(&c, "telemetry"));
         assert!(feature_enabled(&c, "sound"));
@@ -2413,7 +2414,7 @@ mod rdsh_config_tests {
         assert!(!feature_enabled(&c, "no-such-feature"));
         assert!(!feature_is_explicit(&c, "discord"));
 
-        // 導入の既定値にかかわらず、利用者の明示的な opt-out を維持する。
+        // 導入の既定値にかかわらず、利用者の明示的なopt-outを維持する。
         c.features.values.insert("sound".to_string(), false);
         c.features.values.insert("gitview".to_string(), false);
         c.features.values.insert("search-web".to_string(), false);
@@ -2423,10 +2424,10 @@ mod rdsh_config_tests {
         assert!(feature_is_explicit(&c, "sound"));
         assert!(feature_is_explicit(&c, "gitview"));
 
-        // features.<id> が未記載なら旧キーを見る（旧 discord.enabled の明示 on は尊重）。
+        // features.<id>が未記載なら旧キーを見る。旧discord.enabledの明示onは尊重する。
         c.discord.enabled = true;
         assert!(feature_enabled(&c, "discord"));
-        // 旧 extras.enable の opt-in も尊重される（明示 off はいったん外す）。
+        // 旧extras.enableのopt-inも尊重される。明示offはいったん外す。
         c.features.values.remove("search-web");
         c.extras.enable = vec!["search-web".to_string()];
         assert!(feature_enabled(&c, "search-web"));
@@ -2434,7 +2435,7 @@ mod rdsh_config_tests {
         assert!(feature_enabled(&c, "context_engine"));
         assert_eq!(enabled_extras(&c), vec!["search-web".to_string()]);
 
-        // 明示 features.<id> が最優先で、旧キーを上書きする。
+        // 明示features.<id>が最優先で、旧キーを上書きする。
         c.features.values.insert("discord".to_string(), false);
         c.features.values.insert("telemetry".to_string(), true);
         c.features.values.insert("search-web".to_string(), false);

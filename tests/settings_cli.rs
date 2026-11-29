@@ -461,7 +461,7 @@ fn unknown_feature_ids_are_rejected_without_touching_settings() {
 
 #[test]
 fn disabled_features_refuse_their_commands_and_point_at_the_switch() {
-    // search-web は既定ONになったため、拒否の確認には明示 opt-out が必要。
+    // search-webは既定ONになったため、拒否の確認には明示opt-outが必要
     let fixture = Fixture::new(r#"{"features":{"search-web":false}}"#);
     for (args, feature) in [
         (vec!["serve"], "serve"),

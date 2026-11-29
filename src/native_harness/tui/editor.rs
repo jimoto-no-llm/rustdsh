@@ -107,7 +107,7 @@ impl Editor {
         self.cursor = 0;
     }
 }
-// Strip terminal escape introducers and C0/C1 controls, retain explicit newlines.
+/// Strip terminal escape introducers and C0/C1 controls, retain explicit newlines.
 pub(super) fn clean(text: &str) -> String {
     text.replace('\t', "    ")
         .chars()

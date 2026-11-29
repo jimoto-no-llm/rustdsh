@@ -564,9 +564,9 @@ fn is_cjk(c: char) -> bool {
         | '\u{f900}'..='\u{faff}' | '\u{ff00}'..='\u{ffef}' | '\u{20000}'..='\u{2ebef}')
 }
 
-/// CJK bigram（2文字ともCJK）か。ノイズ抑制の弱加点・除外判定に使う。
-/// バイト数ではなく文字数とis_cjkで判定する（CJK2文字はUTF-8で6bytesのため）。
-/// ASCIIの2文字語（CI/UI/Goなど）は含まない。
+/// CJK bigramかを調べる。CJK bigramは2文字ともCJKの語で、ノイズ抑制の弱加点・除外判定に使う。
+/// CJK2文字はUTF-8で6bytesになるため、バイト数ではなく文字数とis_cjkで判定する。
+/// CI/UI/GoのようなASCIIの2文字語は含まない。
 fn is_cjk_bigram(term: &str) -> bool {
     term.chars().count() == 2 && term.chars().all(is_cjk)
 }
@@ -581,7 +581,7 @@ fn push_term(terms: &mut Vec<String>, t: &str) {
 }
 
 fn query_terms(query: &str) -> Vec<String> {
-    // camelCase境界で事前分割してから小文字化する（fooBar -> foo Bar）。
+    // camelCase境界で事前分割してから小文字化する。例えばfooBarはfoo Barになる。
     let mut spaced = String::with_capacity(query.len() + 8);
     let mut prev: Option<char> = None;
     for c in query.chars() {
@@ -614,7 +614,7 @@ fn query_terms(query: &str) -> Vec<String> {
         if !has_cjk && nchars < 2 {
             continue;
         }
-        // よくある英単語・日本語助詞のノイズだけ落とす
+        // よくある英単語・日本語助詞のノイズだけ落とす。
         if matches!(
             t,
             "the"
@@ -660,7 +660,7 @@ fn query_terms(query: &str) -> Vec<String> {
             break;
         }
     }
-    // 先頭8語を優先しつつ上限16語まで（本文の要約に寄与する）。
+    // 先頭8語を優先しつつ上限16語までにする。本文の要約に寄与する。
     terms.truncate(16);
     terms
 }
@@ -671,7 +671,7 @@ fn score_line(line_lower: &str, terms: &[String]) -> usize {
     let line_chars: Vec<char> = line_lower.chars().collect();
     for t in terms {
         if is_cjk_bigram(t) {
-            // CJK bigramは弱めに加点（ノイズ抑制）
+            // ノイズを抑えるためCJK bigramは弱めに加点する。
             if line_lower.contains(t) {
                 score += 3;
                 matched += 1;
@@ -679,7 +679,7 @@ fn score_line(line_lower: &str, terms: &[String]) -> usize {
             continue;
         }
         if line_lower.contains(t) {
-            // 長い語ほど確度が高い（バイト長ではなく文字数で評価し、CJK過重を防ぐ）
+            // 長い語ほど確度が高い。バイト長ではなく文字数で評価し、CJK過重を防ぐ。
             let w = 2 + t.chars().count().min(12);
             score += w;
             matched += 1;
@@ -690,7 +690,7 @@ fn score_line(line_lower: &str, terms: &[String]) -> usize {
         }
     }
     if matched > 1 {
-        // 複数語をカバーした行を優遇（AND寄りの順位付け）
+        // 複数語をカバーした行を優遇し、AND寄りの順位付けにする。
         score += matched * 4;
     }
     if matched == terms.len() && !terms.is_empty() {
@@ -755,7 +755,7 @@ fn read_bounded(path: &str, cap: usize) -> Option<String> {
     Some(truncate_utf8_to_bytes(&text, cap).to_string())
 }
 
-/// working_files 1件分の読み結果。失敗理由を区別して検証メモに回す。
+/// working_files 1件分を読む。失敗理由を区別して検証メモに回す。
 fn read_working_file(path: &str, cap: usize) -> Result<String, &'static str> {
     let root = std::fs::canonicalize(".").map_err(|_| "missing")?;
     let target = std::fs::canonicalize(path).map_err(|_| "missing")?;
@@ -770,7 +770,7 @@ fn read_working_file(path: &str, cap: usize) -> Result<String, &'static str> {
     read_bounded(path, cap).ok_or("binary-or-unreadable")
 }
 
-/// 長文を先頭＋末尾で残す。戻り値は (本文, 省略あり)。
+/// 長文を先頭＋末尾で残す。戻り値は(本文, 省略あり)
 fn head_tail(text: &str, head_chars: usize, tail_chars: usize) -> (String, bool) {
     let n = text.chars().count();
     if n <= head_chars + tail_chars {
@@ -792,7 +792,7 @@ fn head_tail(text: &str, head_chars: usize, tail_chars: usize) -> (String, bool)
     )
 }
 
-/// 箇条書きリストを件数＋文字数で切る。戻り値は (本文, 省略件数)。
+/// 箇条書きリストを件数＋文字数で切る。戻り値は(本文, 省略件数)
 fn truncate_list(items: &[String], max_items: usize, max_chars: usize) -> (String, usize) {
     if items.is_empty() {
         return (String::new(), 0);
@@ -832,8 +832,8 @@ fn expired(deadline: Option<Instant>) -> bool {
     deadline.is_some_and(|d| Instant::now() >= d)
 }
 
-// Drain stdout concurrently, so a large git status cannot fill a pipe while
-// try_wait is enforcing the hook deadline. Git output itself is bounded.
+/// Drain stdout concurrently, so a large git status cannot fill a pipe while
+/// try_wait is enforcing the hook deadline. Git output itself is bounded.
 fn git_output(args: &[&str], deadline: Option<Instant>) -> Option<String> {
     git_output_in(None, args, deadline)
 }
@@ -1298,7 +1298,7 @@ fn recent_sessions(query: &str, limit: usize) -> Vec<String> {
     }
     let terms = query_terms(query);
     if terms.is_empty() {
-        // クエリなしは新着順の素朴な一覧（上限まで）
+        // クエリなしは上限までの新着順の素朴な一覧
         return session_files_sorted(3)
             .into_iter()
             .take(limit)
@@ -1323,7 +1323,7 @@ fn recent_sessions(query: &str, limit: usize) -> Vec<String> {
         let mut snippet = String::new();
         let mut best_snippet_score = 0usize;
         for t in &terms {
-            // CJK bigramは弱めに加点（ノイズ抑制）。ASCIIの2文字語は通常加点する。
+            // ノイズを抑えるためCJK bigramは弱めに加点する。ASCIIの2文字語は通常加点する。
             let weak = is_cjk_bigram(t);
             if lower.contains(t) {
                 if weak {
@@ -1332,7 +1332,7 @@ fn recent_sessions(query: &str, limit: usize) -> Vec<String> {
                     score += 3 + t.chars().count().min(12);
                 }
                 matched += 1;
-                // その語を含む最良行をスニペットにする
+                // その語を含む最良行をスニペットにする。
                 for line in text.lines().take(400) {
                     let ll = line.to_lowercase();
                     let ls = score_line(&ll, std::slice::from_ref(t));
@@ -1352,7 +1352,7 @@ fn recent_sessions(query: &str, limit: usize) -> Vec<String> {
         if matched > 1 {
             score += matched * 4;
         }
-        // 新しさボーナス（最大+5）：スコアに実際に加算する
+        // 最大+5の新しさボーナスをスコアに実際に加算する。
         let mtime = mtime_secs(&p);
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -1400,7 +1400,7 @@ const CODE_EXTS: &[&str] = &[
     "scss",
 ];
 
-/// 拡張子がなくてもコード扱いするファイル名。
+/// 拡張子がなくてもコード扱いするファイル名
 const CODE_FILENAMES: &[&str] = &[
     "dockerfile",
     "makefile",
@@ -1410,7 +1410,7 @@ const CODE_FILENAMES: &[&str] = &[
     "rakefile",
 ];
 
-/// 常に走査から外すディレクトリ。
+/// 常に走査から外すディレクトリ
 const SKIP_DIRS: &[&str] = &[
     "target",
     "node_modules",
@@ -1426,7 +1426,7 @@ const SKIP_DIRS: &[&str] = &[
     ".coverage",
 ];
 
-/// 1ファイルあたりの最大ヒット（多様性を保つため上限を絞る）。
+/// 1ファイルあたりの最大ヒットで、多様性を保つため上限を絞る。
 const MAX_PER_FILE: usize = 3;
 
 fn load_gitignore_patterns(root: &std::path::Path) -> Vec<String> {
@@ -1455,14 +1455,14 @@ fn load_gitignore_patterns(root: &std::path::Path) -> Vec<String> {
 }
 
 fn gitignored(rel: &str, is_dir: bool, pats: &[String]) -> bool {
-    // 簡易gitignoreマッチャ（*, **, 末尾/ に対応）。完全互換ではない。
+    // *, **, 末尾/に対応する簡易gitignoreマッチャで、完全互換ではない。
     let rel = rel.trim_start_matches('/');
     for pat in pats {
         let mut p = pat.as_str().trim();
         if p.is_empty() {
             continue;
         }
-        // 先頭/ はroot相対の意味だが簡易的に無視
+        // 先頭/はroot相対の意味だが簡易的に無視
         p = p.trim_start_matches('/');
         let dir_only = p.ends_with('/');
         let p = p.trim_end_matches('/');
@@ -1518,7 +1518,7 @@ fn gitignored(rel: &str, is_dir: bool, pats: &[String]) -> bool {
             }
             continue;
         }
-        // 素朴な部分一致：完全一致 or パス境界での一致
+        // 素朴な部分一致：完全一致orパス境界での一致
         if rel == p || rel.starts_with(&format!("{p}/")) || rel.ends_with(&format!("/{p}")) {
             return true;
         }
@@ -1527,7 +1527,7 @@ fn gitignored(rel: &str, is_dir: bool, pats: &[String]) -> bool {
 }
 
 fn simple_glob_match(pat: &str, s: &str) -> bool {
-    // '*' のみ対応の簡易マッチャ
+    // '*'のみ対応の簡易マッチャ
     if !pat.contains('*') {
         return pat == s;
     }
@@ -1599,7 +1599,7 @@ fn code_hits_tracked(
     let mut scored: Vec<(usize, String)> = Vec::new();
     let mut stack = vec![root.clone()];
     let mut files_seen = 0usize;
-    // 決定的な走査順にするためディレクトリ・ファイルとも名前順に処理する。
+    // 決定的な走査順にするため、ディレクトリ・ファイルとも名前順に処理する。
     while let Some(dir) = stack.pop() {
         if expired(deadline) {
             return Vec::new();
@@ -1614,7 +1614,7 @@ fn code_hits_tracked(
                 return Vec::new();
             }
             let name = e.file_name().to_string_lossy().into_owned();
-            // 隠しパスは原則スキップ（.gitignore がある主要 .github も含め速度優先）
+            // 隠しパスは原則スキップする。.gitignoreがある主要な.githubも速度を優先してスキップする。
             if name.starts_with('.') {
                 continue;
             }
@@ -1666,7 +1666,7 @@ fn code_hits_tracked(
             let path_lower = p.display().to_string().to_lowercase();
             let mut file_bonus = 0usize;
             for t in &terms {
-                // CJK bigramはファイル名加点の対象外（ノイズ抑制）。
+                // ノイズを抑えるためCJK bigramはファイル名加点の対象外にする。
                 // ASCIIの2文字語は通常どおり加点する。
                 if is_cjk_bigram(t) {
                     continue;
@@ -1675,7 +1675,7 @@ fn code_hits_tracked(
                     file_bonus += 6;
                 }
             }
-            // 拡張子による弱い事前重み（ドキュメントよりコードを優遇しすぎない程度）
+            // 拡張子による弱い事前重みで、ドキュメントよりコードを優遇しすぎない程度
             let ext_bonus = match p
                 .extension()
                 .and_then(|s| s.to_str())
@@ -1711,7 +1711,7 @@ fn code_hits_tracked(
                 .map(|r| format!("./{}", r.display()))
                 .unwrap_or_else(|_| p.display().to_string());
             for (s, i, snippet) in best {
-                // 長い行の語ほど過大評価になるのを抑える
+                // 長い行の語ほど過大評価になるのを抑える。
                 let len_penalty = snippet.chars().count() / 120;
                 let total = s.saturating_sub(len_penalty) + file_bonus + ext_bonus;
                 scored.push((total, format!("{display}:{}:{}", i + 1, snippet.trim())));
@@ -1720,7 +1720,7 @@ fn code_hits_tracked(
                 break;
             }
         }
-        // 深さ優先だが名前順が保たれるよう逆順で積む
+        // 深さ優先だが名前順が保たれるよう逆順で積む。
         subdirs.sort_by_key(|p| {
             p.file_name()
                 .map(|s| s.to_string_lossy().into_owned())
@@ -1738,7 +1738,7 @@ fn code_hits_tracked(
             break;
         }
     }
-    // 重複除去して点数順。同点はパス順で安定化。
+    // 重複除去して点数順にし、同点はパス順で安定化する。
     scored.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
     scored.dedup_by(|a, b| a.1 == b.1);
     scored.into_iter().take(max).map(|(_, s)| s).collect()
@@ -1751,7 +1751,7 @@ struct Section {
     body: String,
 }
 
-/// 優先度（高い順）。retrieved は最初に削る。
+/// 優先度を高い順に返す。retrievedは最初に削る。
 fn priority_order() -> Vec<&'static str> {
     vec![
         "goal",
@@ -2040,8 +2040,6 @@ fn assemble_sections(
     secs
 }
 
-// Carry one user utterance per recent session, at most 400 tokens in total.
-// Unknown project ownership is omitted: other projects are not inferred local.
 fn read_inherited_session(path: &Path, root: &Path, deadline: Option<Instant>) -> Option<Vec<u8>> {
     if expired(deadline) {
         return None;
@@ -2059,6 +2057,8 @@ fn read_inherited_session(path: &Path, root: &Path, deadline: Option<Instant>) -
     (!limited).then_some(bytes)
 }
 
+/// Carry one user utterance per recent session, at most 400 tokens in total.
+/// Unknown project ownership is omitted: other projects are not inferred local.
 fn inherited_sessions(
     query: &str,
     limit: usize,
@@ -2125,7 +2125,7 @@ fn inherited_sessions(
     crate::tokens::prune_to_budget(&lines.join("\n"), 400)
 }
 
-/// 本文を行単位で割合だけ残す（順位順の先頭を優先）。
+/// 本文を行単位で割合だけ残す。順位順の先頭を優先する。
 fn shrink_lines(body: &str, frac: f64) -> String {
     if frac >= 1.0 {
         return body.to_string();
@@ -2148,9 +2148,9 @@ fn pack_by_priority(sections: Vec<Section>, budget: usize) -> String {
         return full;
     }
     // 低優先度から削る：retrieved -> open_tasks -> decisions -> git_diff -> related_files
-    // goal と constraints は最後まで残す
+    // goalとconstraintsは最後まで残す。
     let mut kept: Vec<Section> = sections;
-    // 1) 低優先度3節を段階的に縮小（落とす前に半分→1/4を試す）
+    // 1) 低優先度3節を段階的に縮小する。落とす前に半分→1/4を試す。
     for frac in [0.5, 0.25] {
         let mut trial = Vec::with_capacity(kept.len());
         for s in &kept {
@@ -2174,7 +2174,7 @@ fn pack_by_priority(sections: Vec<Section>, budget: usize) -> String {
         }
         kept = trial;
     }
-    // 2) それでも超過なら低優先度節から順に落とす
+    // 2) それでも超過なら低優先度節から順に落とす。
     for drop in [
         "retrieved",
         "sessions",
@@ -2191,11 +2191,11 @@ fn pack_by_priority(sections: Vec<Section>, budget: usize) -> String {
     if estimate(&render(&kept)) <= budget {
         return render(&kept);
     }
-    // 3) 最終手段：goal/constraints は温存し、残りだけ予算内に刈る
+    // 3) 最終手段：goal/constraintsは温存し、残りだけ予算内に刈る。
     prune_keep_goal(&kept, budget)
 }
 
-/// goal と constraints を温存したまま残りを予算に収める。
+/// goalとconstraintsを温存したまま残りを予算に収める。
 fn prune_keep_goal(sections: &[Section], budget: usize) -> String {
     let mut head = String::new();
     let mut rest: Vec<&Section> = Vec::new();
@@ -2208,7 +2208,7 @@ fn prune_keep_goal(sections: &[Section], budget: usize) -> String {
     }
     let head_tokens = estimate(&head);
     if head_tokens >= budget {
-        // goal単体で超過の異常系のみ全体刈り（通常は到達しない）
+        // goal単体で超過する異常系だけ全体を刈る。通常は到達しない。
         return crate::tokens::prune_to_budget(&render(sections), budget);
     }
     let mut tail = String::new();
@@ -2220,7 +2220,7 @@ fn prune_keep_goal(sections: &[Section], budget: usize) -> String {
     head
 }
 
-/// pack 後の本文を節ごとに割って実測トークンを付ける。
+/// pack後の本文を節ごとに割って実測トークンを付ける。
 fn packed_breakdown(packed: &str) -> Vec<serde_json::Value> {
     let mut out: Vec<serde_json::Value> = Vec::new();
     let mut name = String::new();
@@ -2481,7 +2481,7 @@ pub fn cmd_build(opts: BuildOptions, locale: crate::locale::Locale) -> anyhow::R
     let sections = assembled.sections;
     let full = render(&sections);
     let before = estimate(&full);
-    // JSON用の節内訳は pack 前に確保（pack が所有権を奪うため）
+    // packが所有権を奪うため、JSON用の節内訳はpack前に確保する。
     let sections_summary: Vec<serde_json::Value> = sections
         .iter()
         .map(|s| serde_json::json!({"name": s.name, "tokens": estimate(&s.body)}))
@@ -2493,7 +2493,7 @@ pub fn cmd_build(opts: BuildOptions, locale: crate::locale::Locale) -> anyhow::R
     };
     let after = estimate(&packed);
     if as_json {
-        // sections は pack 前の内訳、packed_sections は pack 後の実測内訳。
+        // sectionsはpack前の内訳、packed_sectionsはpack後の実測内訳。
         let packed_sections = packed_breakdown(&packed);
         let v = serde_json::json!({
             "query": q,
@@ -2718,7 +2718,7 @@ pub fn cmd_explain(
 
 // ---- context v3 entry points ----
 
-// Serialize writers without replacing existing history after a failed read.
+/// Serialize writers without replacing existing history after a failed read.
 struct MemoryLock {
     _lock: crate::file_lock::FileLock,
 }
@@ -2817,7 +2817,7 @@ fn dep_reason(seeds: &[String]) -> String {
     }
 }
 
-// All failures are represented by None before anything reaches stdout.
+/// All failures are represented by None before anything reaches stdout.
 fn inject_context(
     event: &str,
     query: &str,
@@ -3313,7 +3313,7 @@ mod tests {
         );
     }
 
-    // #388: 2文字ASCII語（CI/UI/Go）を検索語として捨てない。
+    // #388: CI/UI/Goのような2文字ASCII語を検索語として捨てない。
     #[test]
     fn two_char_ascii_terms_are_searchable() {
         assert_eq!(query_terms("CI"), vec!["ci".to_string()]);
@@ -3389,7 +3389,7 @@ mod tests {
         ]
     }
 
-    /// goal と constraints は最後まで残し、最終的に予算内へ収める。
+    /// goalとconstraintsは最後まで残し、最終的に予算内へ収める。
     #[test]
     fn pack_by_priority_keeps_goal_and_constraints_within_budget() {
         for budget in [64, 128, 512, 4096] {

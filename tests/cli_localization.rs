@@ -780,8 +780,8 @@ fn auth_selection_failure_is_localized_without_copying_credentials() {
     }
 }
 
-/// logs ディレクトリが無いときの英語表示は #617 前の原文のままであること。
-/// 汎用の NoDirectory を使うと "no logs dir at" になり、非英語では kind が
+/// logsディレクトリが無いときの英語表示は#617前の原文のままである。
+/// 汎用のNoDirectoryを使うと"no logs dir at"になり、非英語ではkindが
 /// 未翻訳のまま混ざる。
 #[test]
 fn missing_logs_keeps_the_original_english_string() {

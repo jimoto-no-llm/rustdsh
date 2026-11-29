@@ -18,7 +18,7 @@
 //!
 //! Updates of the rdsh-installed binary live in [update].
 //!
-//! State lives in $DSH_HOME (see [state_file](state_file)); nothing outside
+//! State lives in $DSH_HOME (see [`state_file`]); nothing outside
 //! $DSH_HOME, ~/.config or /tmp is written.
 
 use std::io::{Read, Write};
@@ -234,7 +234,7 @@ fn read_state(path: &Path) -> Option<(u16, Option<u32>)> {
     parse_state(&text)
 }
 
-/// Parse "port" or "port<TAB>pid". A malformed file is treated as absent, so a
+/// Parse `port` or `port<TAB>pid`. A malformed file is treated as absent, so a
 /// hand-edited file can never inject an argument into the spawn call.
 fn parse_state(text: &str) -> Option<(u16, Option<u32>)> {
     let mut fields = text.split_whitespace();
@@ -550,7 +550,7 @@ fn reap_if_ours(pid: u32) {
 #[cfg(not(unix))]
 fn reap_if_ours(_pid: u32) {}
 
-/// Whether pid is a rustxng process. PID reuse must not turn <stop> into a
+/// Whether pid is a rustxng process. PID reuse must not turn `<stop>` into a
 /// signal sent to an unrelated program, so the name is checked first.
 pub fn process_is_rustxng(pid: u32) -> bool {
     #[cfg(target_os = "linux")]
@@ -1067,7 +1067,7 @@ fn connect(host: &str, port: u16, deadline: Instant) -> Result<TcpStream> {
     })
 }
 
-/// Split "http://host[:port][/prefix]" for the loopback sidecar: only http, a
+/// Split `http://host[:port][/prefix]` for the loopback sidecar: only http, a
 /// real port, and no userinfo, query or fragment.
 fn split_base(base: &str) -> Result<(String, u16, String)> {
     anyhow::ensure!(

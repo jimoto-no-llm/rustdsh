@@ -1,21 +1,21 @@
-//! OpenAI の Responses API の圧縮。
+//! OpenAIのResponses APIの圧縮
 //!
-//! 形は 2 つある。
-//! リクエストに context_management を付けておき、サーバーにしきい値で圧縮させる形。
-//! /responses/compact を単独で呼ぶ形。
+//! 形は2つある。
+//! - リクエストにcontext_managementを付けておき、サーバーにしきい値で圧縮させる形
+//! - /responses/compactを単独で呼ぶ形
 
 use serde_json::{json, Value};
 
 use super::{is_compaction, responses_usage, NativeError, RequestParts};
 use crate::record::Usage;
 
-/// 単独で呼ぶ時のパス。
+/// 単独で呼ぶ時のパス
 pub const COMPACT_PATH: &str = "/responses/compact";
 
-/// /responses のリクエストの本文に、しきい値での圧縮を付ける。
+/// /responsesのリクエストの本文にしきい値での圧縮を付ける。
 ///
 /// すでに圧縮の設定が入っている時は、新しいしきい値で置き換える。
-/// ZDR で使う時は、呼ぶ側が store を false にしておく。
+/// ZDRで使う時は、呼ぶ側がstoreをfalseにしておく。
 pub fn enable_in_stream(body: &mut Value, compact_threshold: u64) -> Result<(), NativeError> {
     let object = body.as_object_mut().ok_or(NativeError::BodyNotObject)?;
     let entry = json!({ "type": "compaction", "compact_threshold": compact_threshold });
@@ -32,10 +32,10 @@ pub fn enable_in_stream(body: &mut Value, compact_threshold: u64) -> Result<(), 
     Ok(())
 }
 
-/// /responses/compact に送る本文を作る。
+/// /responses/compactに送る本文を作る。
 ///
-/// input には、今の窓の全部を入れる。窓に収まっている必要がある。
-/// instructions は入れない。
+/// inputには今の窓の全部を入れる。窓に収まっている必要がある。
+/// instructionsは入れない。
 pub fn standalone_request(model: &str, input: Vec<Value>) -> RequestParts {
     RequestParts {
         path: COMPACT_PATH,
@@ -44,16 +44,16 @@ pub fn standalone_request(model: &str, input: Vec<Value>) -> RequestParts {
     }
 }
 
-/// /responses/compact が返した、圧縮の後の窓。
+/// /responses/compactが返した、圧縮の後の窓
 #[derive(Debug, Clone, PartialEq)]
 pub struct CompactedWindow {
-    /// 次のリクエストの input に、そのまま渡す。削らない。
+    /// 次のリクエストのinputにそのまま渡す。削らない。
     pub window: Vec<Value>,
-    /// 圧縮の呼び出しの使用量。応答に入っていた時だけ。
+    /// 圧縮の呼び出しの使用量で、応答に入っていた時だけ
     pub usage: Option<Usage>,
 }
 
-/// /responses/compact の応答を読む。
+/// /responses/compactの応答を読む。
 pub fn read_standalone(response: &Value) -> Result<CompactedWindow, NativeError> {
     let output = response
         .get("output")
@@ -68,7 +68,7 @@ pub fn read_standalone(response: &Value) -> Result<CompactedWindow, NativeError>
     })
 }
 
-/// 次のリクエストの input を作る。圧縮の後の窓をそのまま置き、新しい項目を後ろに足す。
+/// 次のリクエストのinputを作る。圧縮の後の窓をそのまま置き、新しい項目を後ろに足す。
 pub fn next_input(window: Vec<Value>, new_items: Vec<Value>) -> Vec<Value> {
     let mut input = window;
     input.extend(new_items);
@@ -77,8 +77,8 @@ pub fn next_input(window: Vec<Value>, new_items: Vec<Value>) -> Vec<Value> {
 
 /// いちばん新しい圧縮結果より前の項目を落とす。
 ///
-/// input を自分で並べて送る時だけ使う。
-/// previous_response_id でつなぐ時は、手で削らない。
+/// inputを自分で並べて送る時だけ使う。
+/// previous_response_idでつなぐ時は、手で削らない。
 pub fn drop_before_latest_compaction(items: &[Value]) -> &[Value] {
     match items.iter().rposition(is_compaction) {
         Some(index) => &items[index..],

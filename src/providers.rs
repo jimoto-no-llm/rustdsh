@@ -475,7 +475,7 @@ fn effort_summary(route: &Route) -> Option<String> {
             .collect::<Vec<_>>()
             .join(", ")
     };
-    // 段階を持たないモデルはここでは挙げない（別の注記が担当する）。
+    // 段階を持たないモデルはここでは挙げない。別の注記が担当する。
     let listed: Vec<(&str, String)> = route
         .models
         .iter()
@@ -1746,7 +1746,7 @@ fn splice_route_checked(
         if payload.last() == Some(&true) {
             let header = payload.iter().rposition(|inside| !inside).unwrap();
             let (style, parent) = block_scalar_header(&lines[header]).unwrap();
-            // YAML 1.2.2 8.1.1.1: 内容indent以降のTAB/追加空白も値の一部。
+            // YAML 1.2.2 8.1.1.1: 内容indent以降のTAB/追加空白も値の一部になる。
             // 暗黙indentで非空行がない場合だけ、最長の空行でindentを決める。
             let content = &lines[header + 1..];
             let content_indent = style
@@ -1867,9 +1867,9 @@ fn apply_route(
     let col = dash_key_col(&lines[entry]);
     let entry_end = block_end(&lines, entry);
     let Some(config) = find_at(&lines, entry + 1, entry_end, col, "config", locale) else {
-        // エントリに中身があるのに `- ` 直下のカラムにキーが1つも無いレイアウトは
-        // 解釈できない。ここで追記すると同じエントリに2つ目の `config:` を作り、
-        // YAML の重複マッピングキーになって既存の providers が無言で消える。
+        // エントリに中身があるのに`- `直下のカラムにキーが1つも無いレイアウトは
+        // 解釈できない。ここで追記すると同じエントリに2つ目の`config:`を作り、
+        // YAMLの重複マッピングキーになって既存のprovidersが無言で消える。
         let body = &lines[entry + 1..entry_end.min(lines.len())];
         let has_body = body.iter().any(|l| !skippable(l));
         let has_col_key = body.iter().any(|l| !skippable(l) && indent_of(l) == col);
@@ -2500,7 +2500,7 @@ fn http_get(
     http_request(base, "GET", path, key, None, locale)
 }
 
-/// Ollama の /api/show のように、小さな JSON を送って能力を尋ねる。
+/// Ollamaの/api/showのように、小さなJSONを送って能力を尋ねる。
 fn http_post(
     base: &Base,
     path: &str,
@@ -2704,7 +2704,7 @@ fn curl_config(url: &str, key: Option<&str>) -> String {
     curl_request_config("GET", url, key, None)
 }
 
-/// curl に渡す設定。鍵は argv ではなく標準入力の設定本文にだけ載せる。
+/// curlに渡す設定を作る。鍵はargvではなく標準入力の設定本文にだけ載せる。
 fn curl_request_config(method: &str, url: &str, key: Option<&str>, body: Option<&str>) -> String {
     let mut config = format!("url = {}\n", curl_quote(url));
     if method != "GET" {
@@ -2827,20 +2827,20 @@ fn curl_send(
     })
 }
 
-/// Ollama の /api/show が返す、推論の制御方法。
+/// Ollamaの/api/showが返す推論の制御方法
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Thinking {
-    /// モデル定義の段階名（例: low, medium, high）。
+    /// low, medium, highのようなモデル定義の段階名
     Levels(Vec<String>),
-    /// ON/OFF だけを持つ。OpenAI 互換の段階指定では表せない。
+    /// ON/OFFだけを持つ。OpenAI互換の段階指定では表せない。
     Toggle,
-    /// values: [false]。推論に対応しない。
+    /// values: [false]で、推論に対応しない。
     Unsupported,
-    /// thinking が無い、または問い合わせに失敗した。
+    /// thinkingが無い、または問い合わせに失敗した。
     Unknown,
 }
 
-/// /api/show の応答から thinking を読む。読めなければ Unknown。
+/// /api/showの応答からthinkingを読む。読めなければUnknown
 fn parse_thinking(body: &str) -> Thinking {
     let Ok(value) = serde_json::from_str::<serde_json::Value>(body) else {
         return Thinking::Unknown;
@@ -2870,7 +2870,7 @@ fn parse_thinking(body: &str) -> Thinking {
     }
 }
 
-/// サーバー由来の段階名を、そのまま設定へ書いてよいか。
+/// サーバー由来の段階名をそのまま設定へ書いてよいかを調べる。
 pub(crate) fn level_name_ok(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 60
@@ -2881,7 +2881,7 @@ pub(crate) fn level_name_ok(name: &str) -> bool {
             .is_some_and(|c| c.is_ascii_alphanumeric())
 }
 
-/// OpenAI 互換の base（.../v1）から、Ollama のネイティブ API の根を組み立てる。
+/// .../v1の形のOpenAI互換のbaseから、OllamaのネイティブAPIの根を組み立てる。
 fn ollama_native_root(base: &Base) -> Option<Base> {
     let url = base.url.trim_end_matches('/');
     let root = url.strip_suffix("/v1").unwrap_or(url);
@@ -2928,15 +2928,15 @@ pub(crate) fn probe_route_thinking(
     probe_capabilities(&base, key.as_deref(), model, locale).thinking
 }
 
-/// POST /api/show が返す能力。
+/// POST /api/showが返す能力
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Capabilities {
     thinking: Thinking,
-    /// capabilities に "vision" がある（画像入力を申告している）。
+    /// capabilitiesに"vision"があり画像入力を申告している。
     vision: bool,
 }
 
-/// /api/show の応答から capabilities と thinking を読む。
+/// /api/showの応答からcapabilitiesとthinkingを読む。
 fn parse_capabilities(body: &str) -> Capabilities {
     let vision = serde_json::from_str::<serde_json::Value>(body)
         .ok()
@@ -2958,7 +2958,7 @@ fn parse_capabilities(body: &str) -> Capabilities {
     }
 }
 
-/// POST /api/show で、モデルが公開する能力を尋ねる。
+/// POST /api/showでモデルが公開する能力を尋ねる。
 fn probe_capabilities(
     base: &Base,
     key: Option<&str>,
@@ -2987,7 +2987,7 @@ fn probe_capabilities(
     )
 }
 
-/// 取得した段階名を reasoningEfforts の形にする。
+/// 取得した段階名をreasoningEffortsの形にする。
 fn levels_from_names(names: &[String]) -> Vec<ReasoningEffort> {
     names
         .iter()
@@ -3083,9 +3083,9 @@ pub(crate) struct AddArgs {
     pub no_key: bool,
     /// `low,medium,high` / `none` for every model of this route.
     pub effort: Option<String>,
-    /// Ollama 系で /api/show を読まない。
+    /// Ollama系で/api/showを読まない。
     pub no_probe: bool,
-    /// text,image を全モデルに明示する。
+    /// text,imageを全モデルに明示する。
     pub input: Option<String>,
     pub replace: bool,
     /// Suppress this command's own report; the caller aggregates results.
@@ -3177,7 +3177,7 @@ fn write_atomic(path: &Path, text: &str, locale: crate::locale::Locale) -> Resul
     result
 }
 
-/// プロファイル設定に既にある経路ID（読み取りのみ。鍵の値は含まない）。
+/// プロファイル設定に既にある経路IDを返す。読み取りだけで鍵の値は含まない。
 pub(crate) fn configured_route_ids(profile: &str, locale: crate::locale::Locale) -> Vec<String> {
     let path = PathBuf::from(dsh_home())
         .join("profiles")
@@ -3432,7 +3432,7 @@ pub(crate) fn cmd_add(
         });
 
     let skip_existing = already && !args.replace;
-    // 推論の制御方法を /api/show から読めるのは Ollama 系のプリセットだけ。
+    // 推論の制御方法を/api/showから読めるのはOllama系のプリセットだけ。
     let read_capabilities = !args.no_probe && matches!(preset.id, "ollama" | "ollama-cloud");
     let mut notes: Vec<String> = Vec::new();
     let mut human_notes: Vec<String> = Vec::new();
@@ -3476,7 +3476,7 @@ pub(crate) fn cmd_add(
         crate::locale::Locale::English,
     ));
     human_notes.extend(apply_preset_models(preset, &mut models, locale));
-    // Ollama 系は /api/show がモデルごとの推論制御を返すので、手入力の代わりに読む。
+    // Ollama系は/api/showがモデルごとの推論制御を返すので、手入力の代わりに読む。
     // 説明済みのモデルは、下の「段階が無い」注記から外して二重に言わない。
     let mut explained: Vec<String> = Vec::new();
     if read_capabilities && !skip_existing && effort_override.is_none() {
@@ -4122,7 +4122,7 @@ mod tests {
                 let text = String::from_utf8_lossy(&head).into_owned();
                 assert!(text.starts_with("POST /api/show "), "{text}");
                 assert!(text.contains("Content-Type: application/json"), "{text}");
-                // 本文を読まずに閉じると RST になるので、宣言された長さだけ読み切る。
+                // 本文を読まずに閉じるとRSTになるので、宣言された長さだけ読み切る。
                 let length: usize = text
                     .lines()
                     .find_map(|line| {
@@ -4549,9 +4549,9 @@ mod tests {
         assert_eq!(routes_in(&out, crate::locale::Locale::English).len(), 2);
     }
 
-    /// `config:` が `id:` より深い（有効な YAML だが `- ` 直下のキーではない）レイアウトは
-    /// 解釈できないので refuse する。以前は同じエントリに2つ目の `config:` を追記し、
-    /// YAML の重複マッピングキーを作って既存の providers を無言で無効化していた。
+    /// `config:`が`id:`より深いレイアウトは、有効なYAMLでも`- `直下のキーではなく
+    /// 解釈できないのでrefuseする。以前は同じエントリに2つ目の`config:`を追記し、
+    /// YAMLの重複マッピングキーを作って既存のprovidersを無言で無効化していた。
     #[test]
     fn deeper_config_indent_is_refused_instead_of_duplicated() {
         let text =
@@ -4568,7 +4568,7 @@ mod tests {
         assert!(err.contains("- id: llm-pi-ai"), "{err}");
     }
 
-    /// 期待カラムのキーがあるエントリには、これまでどおり config を足せる。
+    /// 期待カラムのキーがあるエントリには、これまでどおりconfigを足せる。
     #[test]
     fn sibling_keys_at_the_expected_column_still_get_config() {
         let text = "- id: llm-pi-ai\n  enabled: true\n- id: next\n";

@@ -1,44 +1,44 @@
-//! Anthropic の Messages API の圧縮。
+//! AnthropicのMessages APIの圧縮
 //!
-//! 形は 2 つある。
-//! リクエストに compact_20260112 を付けておき、サーバーにしきい値で圧縮させる形。
-//! 要約だけを返させるリクエストを単独で送る形。
+//! 形は2つある。
+//! - リクエストにcompact_20260112を付けておき、サーバーにしきい値で圧縮させる形
+//! - 要約だけを返させるリクエストを単独で送る形
 
 use serde_json::{json, Map, Value};
 
 use super::{is_compaction, Header, NativeError, RequestParts};
 use crate::record::Usage;
 
-/// ベータの機能を使う時のヘッダーの名前。
+/// ベータの機能を使う時のヘッダーの名前
 pub const BETA_HEADER: &str = "anthropic-beta";
-/// しきい値の形のヘッダーの値。
+/// しきい値の形のヘッダーの値
 pub const THRESHOLD_BETA: &str = "compact-2026-01-12";
-/// 単独で呼ぶ形のヘッダーの値。署名つきのブロックを持つ、後のリクエストにも毎回付ける。
+/// 単独で呼ぶ形のヘッダーの値で、署名つきのブロックを持つ後のリクエストにも毎回付ける。
 pub const ON_DEMAND_BETA: &str = "compact-2026-09-04";
-/// Messages API のパス。
+/// Messages APIのパス
 pub const MESSAGES_PATH: &str = "/messages";
-/// しきい値の形で、発動に指定できる最小の入力トークン数。
+/// しきい値の形で、発動に指定できる最小の入力トークン数
 pub const MIN_TRIGGER: u64 = 50_000;
-/// 単独で呼ぶ形で、指示に書ける最大の文字数。
+/// 単独で呼ぶ形で、指示に書ける最大の文字数
 pub const MAX_INSTRUCTION_CHARS: usize = 16_384;
 
 const THRESHOLD_EDIT: &str = "compact_20260112";
 
-/// しきい値の形の設定。
+/// しきい値の形の設定
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ThresholdOptions {
-    /// 発動する入力トークン数。None の時は API の既定（150,000）になる。
+    /// 発動する入力トークン数で、Noneの時はAPIの既定の150,000になる。
     pub trigger_input_tokens: Option<u64>,
-    /// 要約を作った所で止めるか。
+    /// 要約を作った所で止めるか
     pub pause_after_compaction: bool,
-    /// 要約の指示。入れると、API の既定の指示を丸ごと置き換える。
+    /// 要約の指示で、入れるとAPIの既定の指示を丸ごと置き換える。
     pub instructions: Option<String>,
 }
 
-/// Messages API のリクエストの本文に、しきい値での圧縮を付ける。
+/// Messages APIのリクエストの本文にしきい値での圧縮を付ける。
 ///
 /// すでに同じ種類の設定が入っている時は、新しいもので置き換える。
-/// 返すのは、リクエストに足すヘッダー。
+/// 返すのはリクエストに足すヘッダー
 pub fn enable_threshold(
     body: &mut Value,
     options: &ThresholdOptions,
@@ -87,7 +87,7 @@ pub fn enable_threshold(
     Ok((BETA_HEADER, THRESHOLD_BETA))
 }
 
-/// しきい値の形の応答を読んだ結果。
+/// しきい値の形の応答を読んだ結果
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThresholdOutcome {
     /// 圧縮は起きていない。
@@ -100,8 +100,8 @@ pub enum ThresholdOutcome {
 
 /// しきい値の形の応答を読む。
 ///
-/// 見るのは圧縮のブロックで、stop_reason ではない。
-/// 要約が止められた時は、stop_reason が refusal になるため。
+/// 見るのは圧縮のブロックで、stop_reasonではない。
+/// 要約が止められた時は、stop_reasonがrefusalになるため
 pub fn read_threshold(response: &Value) -> Result<ThresholdOutcome, NativeError> {
     let content = response
         .get("content")
@@ -122,7 +122,7 @@ pub fn read_threshold(response: &Value) -> Result<ThresholdOutcome, NativeError>
 
 /// 要約だけを返させるリクエストを作る。
 ///
-/// body には、会話を今のまま入れる。model、max_tokens、system、tools、messages をそのまま使う。
+/// bodyには会話を今のまま入れる。model、max_tokens、system、tools、messagesをそのまま使う。
 /// 一緒に送れない欄が入っている時は、黙って外さずにエラーを返す。
 pub fn on_demand_request(
     body: Value,
@@ -165,19 +165,19 @@ pub fn on_demand_request(
     })
 }
 
-/// 単独で呼ぶ形の応答を読んだ結果。
+/// 単独で呼ぶ形の応答を読んだ結果
 #[derive(Debug, Clone, PartialEq)]
 pub enum OnDemandOutcome {
-    /// 要約ができた。block は、署名ごとそのまま持っておく。
+    /// 要約ができた。blockは署名ごとそのまま持っておく。
     Summary { block: Value, usage: Option<Usage> },
-    /// 要約ができなかった。stop_reason は、API が返した理由。この時も課金はされる。
+    /// 要約ができなかった。stop_reasonはAPIが返した理由で、この時も課金はされる。
     NoSummary {
         stop_reason: String,
         usage: Option<Usage>,
     },
 }
 
-/// 単独で呼ぶ形の応答を読む。先に stop_reason を見てから、ブロックを探す。
+/// 単独で呼ぶ形の応答を読む。先にstop_reasonを見てから、ブロックを探す。
 pub fn read_on_demand(response: &Value) -> Result<OnDemandOutcome, NativeError> {
     let stop_reason = response
         .get("stop_reason")
@@ -210,10 +210,10 @@ pub fn read_on_demand(response: &Value) -> Result<OnDemandOutcome, NativeError> 
     })
 }
 
-/// 次のリクエストの messages を作る。
+/// 次のリクエストのmessagesを作る。
 ///
 /// ブロックを先頭に置く。要約されたメッセージは入れない。
-/// later_messages には、要約を頼んだ後に進んだやり取りだけを入れる。
+/// later_messagesには要約を頼んだ後に進んだやり取りだけを入れる。
 pub fn continue_from_block(block: Value, later_messages: Vec<Value>) -> Vec<Value> {
     let mut messages = vec![json!({ "role": "assistant", "content": [block] })];
     messages.extend(later_messages);
@@ -222,8 +222,8 @@ pub fn continue_from_block(block: Value, later_messages: Vec<Value>) -> Vec<Valu
 
 /// 単独で呼ぶ形の後のリクエストで、ブロックの置き方が決まりに合うかを見る。
 ///
-/// 決まりは 2 つ。ブロックは 1 つだけ入れる。messages の先頭に置く。
-/// しきい値の形には使わない。そちらは、応答をそのまま足していく決まりになっている。
+/// 決まりは2つで、ブロックは1つだけ入れ、messagesの先頭に置く。
+/// しきい値の形には使わない。そちらは応答をそのまま足していく決まりになっている。
 pub fn check_block_placement(messages: &[Value]) -> Result<(), NativeError> {
     let mut count = 0;
     for (message_index, message) in messages.iter().enumerate() {
@@ -260,7 +260,7 @@ fn check_instructions_text(text: &str, max_chars: Option<usize>) -> Result<(), N
     Ok(())
 }
 
-/// usage.iterations の中の、圧縮の分の使用量を読む。
+/// usage.iterationsの中の、圧縮の分の使用量を読む。
 fn compaction_usage(response: &Value) -> Option<Usage> {
     let iterations = response.get("usage")?.get("iterations")?.as_array()?;
     let iteration = iterations
@@ -426,7 +426,7 @@ mod tests {
         );
     }
 
-    /// Anthropic のドキュメントに載っている応答の例。要約の文は短くしてある。
+    /// Anthropicのドキュメントに載っている応答の例を返す。要約の文は短くしてある。
     fn documented_response() -> Value {
         json!({
             "id": "msg_013Zva2CMHLNnXjNJJKqJ2EF",

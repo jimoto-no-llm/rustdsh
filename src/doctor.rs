@@ -479,7 +479,7 @@ fn original_version(orig: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-/// Smart-DSH (https://github.com/hikarioyama/Smart-DSH) is a DSH web-profile
+/// Smart-DSH (<https://github.com/hikarioyama/Smart-DSH>) is a DSH web-profile
 /// plugin bundle, not a competing binary: report which of its bundles the web
 /// profile currently wires in (read-only package.json scan).
 fn smart_dsh_status(home: &str, locale: locale::Locale) -> String {

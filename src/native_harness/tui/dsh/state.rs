@@ -910,8 +910,8 @@ fn expand_stream(records: &[Value]) -> Vec<Value> {
     }
     chunks
 }
-// Keep only the surface and accounting fields used by this presentation fold.
-// Opaque provider replay state and system prompt snapshots never need a UI copy.
+/// Keep only the surface and accounting fields used by this presentation fold.
+/// Opaque provider replay state and system prompt snapshots never need a UI copy.
 fn display_event(event: &Value) -> Option<Value> {
     let kind = event["type"].as_str()?;
     if !matches!(

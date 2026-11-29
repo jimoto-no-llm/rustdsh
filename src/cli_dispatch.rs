@@ -906,7 +906,7 @@ pub(crate) fn run() {
             port,
             no_auto_import,
         }) => {
-            // 明示された --profile を尊重し、無ければ既定（無ければ web）へ倒す。
+            // 明示された--profileを尊重し、無ければ既定へ倒す。既定も無ければwebへ倒す。
             let setup_profile =
                 profile_or_default(cli.profile.clone(), &cfg.general.default_profile, locale)
                     .unwrap_or_else(|_| "web".to_string());
@@ -1547,7 +1547,7 @@ fn feature_summary(locale: locale::Locale, def: &rdsh_config::FeatureDef) -> &'s
     crate::locale::pick(locale, def.summary, chinese, japanese)
 }
 
-/// `rdsh features on|off <id>`: writes features.<id> through the shared lock.
+/// `rdsh features on|off <id>`: writes `features.<id>` through the shared lock.
 fn features_toggle(id: &str, on: bool, locale: locale::Locale) -> anyhow::Result<()> {
     let id = id.trim();
     let def = rdsh_config::feature_def(id).ok_or_else(|| {

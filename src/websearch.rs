@@ -950,7 +950,7 @@ mod tests {
         assert_eq!(clean("ok&#27;[1A&#27;[2Kdone"), "ok[1A[2Kdone");
         assert_eq!(strip_control("a[0mb"), "a[0mb");
     }
-    // 0 件でも正しい SearXNG インスタンスなら成功扱いにする（設定ミスと誤診しない）。
+    // 0件でも正しいSearXNGインスタンスなら成功扱いにする。設定ミスと誤診しない。
     #[test]
     fn empty_searxng_page_is_not_a_configuration_error() {
         let page =

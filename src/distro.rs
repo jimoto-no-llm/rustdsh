@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn rpm_families_are_recognized() {
-        // "ol" は Oracle Linux の実際の ID（"oracle" を報告するホストは無い）。
+        // "ol"はOracle Linuxの実際のIDで、"oracle"を報告するホストは無い。
         for id in ["fedora", "rhel", "centos", "rocky", "almalinux", "ol"] {
             assert!(is_rpm_family(id), "{id}");
         }
@@ -146,8 +146,8 @@ mod tests {
         }
     }
 
-    /// install.sh の rpm ヒントも同じ ID を、引用符付きでも拾えること。
-    /// 以前は `^ID=(...)` で引用符を許さず、Fedora 以外では分岐が動かなかった。
+    /// install.shのrpmヒントも同じIDを引用符付きでも拾えることを確かめる。
+    /// 以前は`^ID=(...)`で引用符を許さず、Fedora以外では分岐が動かなかった。
     #[test]
     fn install_sh_rpm_hint_accepts_quoted_ids() {
         let script = include_str!("../install.sh");

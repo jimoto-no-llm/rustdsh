@@ -1766,8 +1766,8 @@ mod cli_catalog_tests {
         }
     }
 
-    /// 逆方向: Commands にある subcommand は必ず NATIVE_FIRST にも要る。
-    /// 抜けていると `dsh <name>` として起動されたとき元 dsh へ逐語委譲され、
+    /// 逆方向: Commandsにあるsubcommandは必ずNATIVE_FIRSTにも要る。
+    /// 抜けていると`dsh <name>`として起動されたとき元dshへ逐語委譲され、
     /// ネイティブ実装が黙って動かなくなる。
     #[test]
     fn every_subcommand_is_native_first() {
@@ -1825,7 +1825,7 @@ mod cli_catalog_tests {
     fn after_help_lists_every_native_subcommand() {
         use clap::CommandFactory;
         let mut cmd = Cli::command();
-        // 折り返しで改行が入るため、空白を畳んでから USAGE 行の一覧を読む。
+        // 折り返しで改行が入るため、空白を畳んでからUSAGE行の一覧を読む。
         let flat = cmd
             .render_help()
             .to_string()

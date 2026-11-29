@@ -61,7 +61,7 @@ const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
 const LISTING_TIMEOUT_SECONDS: u64 = 30;
 
 /// One model a provider advertises, in the shape a harness `models:` entry
-/// needs. `max_tokens` is filled per profile (see [`plan_profile`]).
+/// needs. `max_tokens` is filled per profile (see [`apply_profile`]).
 ///
 /// `efforts` deliberately never carries `off`. The harness reads a declared
 /// `off: null` as "leave the level out of pi-ai's `thinkingLevelMap`", and
@@ -1397,8 +1397,8 @@ fn item_body(line: &str) -> Option<&str> {
     (rest.is_empty() || rest.starts_with(char::is_whitespace)).then(|| rest.trim_start())
 }
 
-// Decode single-line quoted strings exactly; aliases, tags, structured values
-// and physically multiline strings remain outside this line editor.
+/// Decode single-line quoted strings exactly; aliases, tags, structured values
+/// and physically multiline strings remain outside this line editor.
 fn model_scalar(value: &str) -> Result<String> {
     let value = strip_comment(value);
     if value.starts_with('"') {
@@ -1428,7 +1428,7 @@ fn model_scalar(value: &str) -> Result<String> {
     Ok(value.to_string())
 }
 
-// Same YAML 1.2 escape alphabet used by the existing provider route reader.
+/// Same YAML 1.2 escape alphabet used by the existing provider route reader.
 fn decode_yaml_double(inner: &str) -> Result<String> {
     let mut out = String::new();
     let mut chars = inner.chars();

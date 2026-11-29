@@ -9,10 +9,10 @@
 //! `rustxng_update.rs`.
 //!
 //! Layout (everything below is rdsh's own; nothing outside it is ever touched):
-//!   current/plugins/<package>/  the tree profiles link to (a stable path)
-//!   current/.rdsh-release       the tag of that tree
-//!   previous/<tag>/             the last two replaced trees
-//!   update.json, update.lock    check state (same shape as the rustxng one)
+//!   `current/plugins/<package>/`  the tree profiles link to (a stable path)
+//!   `current/.rdsh-release`       the tag of that tree
+//!   `previous/<tag>/`             the last two replaced trees
+//!   `update.json`, `update.lock`  check state (same shape as the rustxng one)
 //!
 //! Why a stable path: `dsh plugin add <dir>` records `link:<dir>` in the profile
 //! and pnpm symlinks it, so replacing the *contents* of `current/` updates every

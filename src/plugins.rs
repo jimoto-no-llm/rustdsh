@@ -2,7 +2,7 @@
 //!
 //! plugins/install.sh is the only place that knew the essential plugin tier,
 //! and nothing calls it by itself: upgrading the binary leaves
-//! $DSH_HOME/profiles/<profile>/package.json untouched, so a profile keeps
+//! `$DSH_HOME/profiles/<profile>/package.json` untouched, so a profile keeps
 //! whatever was attached by hand (an upgraded install silently misses every
 //! essential package). A release archive carries the binary alone, so the
 //! script is not even present there.
@@ -290,7 +290,7 @@ fn alias_matches(entry: &Entry, raw: &str) -> bool {
     tail == raw || tail.strip_prefix("rdsh-") == Some(raw) || tail.strip_prefix("dsh-") == Some(raw)
 }
 
-/// $DSH_HOME/profiles/<profile>.
+/// `$DSH_HOME/profiles/<profile>`.
 pub fn profile_dir(env: &OsEnv, profile: &str) -> PathBuf {
     env.dsh_home.join("profiles").join(profile)
 }
@@ -645,7 +645,7 @@ fn resolve_bundled_dir(env: &OsEnv, request: &InstallRequest, locale: Locale) ->
     }
 }
 
-/// The dsh CLI that owns plugin --profile <name> add; plugins/install.sh uses
+/// The dsh CLI that owns `plugin --profile <name> add`; plugins/install.sh uses
 /// the same command. RDSH_DSH_BIN overrides the PATH lookup.
 fn dsh_bin() -> anyhow::Result<String> {
     dsh_bin_from(std::env::var("RDSH_DSH_BIN").ok())

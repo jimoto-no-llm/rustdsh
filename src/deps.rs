@@ -160,7 +160,7 @@ struct IgnoreRule {
     anchored: bool,
 }
 
-// Deliberately small gitignore subset: *, **, ?, root/nested rules and !.
+/// Deliberately small gitignore subset: *, **, ?, root/nested rules and !.
 fn wildcard(pattern: &[u8], text: &[u8]) -> bool {
     let mut row = vec![false; text.len() + 1];
     row[0] = true;

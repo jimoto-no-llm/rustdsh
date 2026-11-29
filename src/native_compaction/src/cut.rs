@@ -1,29 +1,30 @@
-//! 切れ目の決まり（RQ-08 と NW-02）。
+//! 切れ目の決まり（RQ-08とNW-02）
 
 use std::ops::Range;
 
-/// 履歴の 1 件の種類。
+/// 履歴の1件の種類
+///
 /// メッセージの中身は持たない。切れ目を決めるのに要る分だけを持つ。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ItemKind {
     System,
     User,
     Assistant,
-    /// ツール呼び出しの提案。中の呼び出しの id を持つ。
+    /// ツール呼び出しの提案で、中の呼び出しのidを持つ。
     ToolCalls {
         call_ids: Vec<String>,
     },
-    /// ツールの結果。どの呼び出しへの答えかを持つ。
+    /// ツールの結果で、どの呼び出しへの答えかを持つ。
     ToolResult {
         call_id: String,
     },
-    /// 前の圧縮で作った要約。
+    /// 前の圧縮で作った要約
     Summary,
-    /// プロバイダが返した圧縮結果。開けず、動かさない（RQ-02）。
+    /// プロバイダーが返した圧縮結果で、開けず、動かさない（RQ-02）。
     ProviderCompaction,
 }
 
-/// 履歴の 1 件。size は Capacity と同じ単位で数える。
+/// 履歴の1件で、sizeはCapacityと同じ単位で数える。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
     pub kind: ItemKind,
@@ -33,29 +34,29 @@ pub struct Item {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CutRequest<'a> {
     pub items: &'a [Item],
-    /// 直近として残す量。resolve_threshold が返す retain を入れる。
+    /// 直近として残す量で、resolve_thresholdが返すretainを入れる。
     pub retain: u64,
-    /// 最初の User をそのまま残すか。native-web では true。
+    /// 最初のUserをそのまま残すかどうかで、native-webではtrue
     pub keep_first_user: bool,
 }
 
-/// 圧縮の対象。items の range の部分を、要約 1 つに置き換える。
+/// 圧縮の対象で、itemsのrangeの部分を要約1つに置き換える。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cut {
     pub range: Range<usize>,
-    /// 対象の大きさの合計。
+    /// 対象の大きさの合計
     pub size: u64,
 }
 
-/// 圧縮の対象を選ぶ。安全に選べない時は None を返し、履歴は変えない。
+/// 圧縮の対象を選ぶ。安全に選べない時はNoneを返し、履歴は変えない。
 ///
-/// 決まりは 5 つ。
-/// 先頭の System は対象に入れない。keep_first_user が true なら、最初の User も入れない。
-/// ProviderCompaction がある時は、対象はその後ろから始める。
-/// 末尾から数えて retain に収まる分は、対象に入れない。
-/// ToolCalls とその ToolResult は、切れ目の同じ側に置く。
+/// 決まりは5つある。
+/// 先頭のSystemは対象に入れない。keep_first_userがtrueなら、最初のUserも入れない。
+/// ProviderCompactionがある時は、対象はその後ろから始める。
+/// 末尾から数えてretainに収まる分は、対象に入れない。
+/// ToolCallsとそのToolResultは、切れ目の同じ側に置く。
 /// 間に切れ目が来た時は、切れ目を新しい側へ動かして、組を対象に入れる。
-/// 答えの返っていない ToolCalls は、対象に入れない。
+/// 答えの返っていないToolCallsは、対象に入れない。
 /// そのせいで組が割れる時は、組ごと残す側に置く。
 pub fn select_cut(request: &CutRequest<'_>) -> Option<Cut> {
     let items = request.items;
@@ -80,7 +81,7 @@ pub fn select_cut(request: &CutRequest<'_>) -> Option<Cut> {
         }
     }
 
-    // 対象の終わりを決める。末尾から retain に収まる分を残す。
+    // 対象の終わりを決める。末尾からretainに収まる分を残す。
     let mut end = len;
     let mut kept: u64 = 0;
     while end > start && kept.saturating_add(items[end - 1].size) <= request.retain {
@@ -90,9 +91,9 @@ pub fn select_cut(request: &CutRequest<'_>) -> Option<Cut> {
 
     // 対象より前にある呼び出しへの答えは、対象に入れない。
     // 切れ目で割れた組は、切れ目を新しい側へ動かして対象に入れる。
-    // end を広げると新しい orphan が範囲に入ることがあるので、どちらの
-    // 調整も動かなくなるまで固定点で繰り返す（start と end は単調にしか
-    // 動かないので必ず止まる）。
+    // endを広げると新しいorphanが範囲に入ることがあるので、どちらの
+    // 調整も動かなくなるまで固定点で繰り返す。startとendは単調にしか
+    // 動かないので必ず止まる。
     loop {
         let before = (start, end);
         loop {
@@ -155,11 +156,11 @@ pub fn select_cut(request: &CutRequest<'_>) -> Option<Cut> {
     })
 }
 
-/// ToolCalls 1 件について、答えがどこまで返っているか。
+/// ToolCalls 1件について、答えがどこまで返っているか
 enum Pairing {
-    /// ツール呼び出しではない。または、呼び出しが 1 つも入っていない。
+    /// ツール呼び出しではない。または、呼び出しが1つも入っていない。
     NotCalls,
-    /// 全部の答えが返っている。値は、いちばん後ろの答えの位置。
+    /// 全部の答えが返っている。値はいちばん後ろの答えの位置
     Answered(usize),
     /// 答えの返っていない呼び出しがある。
     Unanswered,
@@ -188,7 +189,7 @@ fn pairing(items: &[Item], index: usize) -> Pairing {
     }
 }
 
-/// after より後ろにある、call_id への答えの位置。
+/// afterより後ろにある、call_idへの答えの位置を返す。
 fn result_index(items: &[Item], after: usize, call_id: &str) -> Option<usize> {
     items
         .iter()
@@ -200,7 +201,7 @@ fn result_index(items: &[Item], after: usize, call_id: &str) -> Option<usize> {
         })
 }
 
-/// items の中に、call_id を持つ ToolCalls があるか。
+/// itemsの中にcall_idを持つToolCallsがあるかを調べる。
 fn has_call(items: &[Item], call_id: &str) -> bool {
     items.iter().any(|item| match &item.kind {
         ItemKind::ToolCalls { call_ids } => call_ids.iter().any(|id| id.as_str() == call_id),
@@ -265,7 +266,7 @@ mod tests {
             keep_first_user: true,
         })
         .unwrap();
-        // retain だけで決めると、切れ目は呼び出しと結果の間に来る。結果も対象に入れる。
+        // retainだけで決めると、切れ目は呼び出しと結果の間に来る。結果も対象に入れる。
         assert_eq!(cut.range, 1..3);
         assert_eq!(cut.size, 520);
     }

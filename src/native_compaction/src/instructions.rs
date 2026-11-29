@@ -1,32 +1,32 @@
-//! 要約の指示（RQ-09 と RQ-11）。
+//! 要約の指示（RQ-09とRQ-11）
 
-/// 指示をどこに入れて送るか。
+/// 指示をどこに入れて送るか
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstructionPlacement {
-    /// プロバイダの既定の指示を丸ごと置き換える。Anthropic の形。
+    /// プロバイダーの既定の指示を丸ごと置き換える。Anthropicの形
     ReplaceDefault,
-    /// 会話の最後に、user のメッセージとして足す。DSH の既定の実装と native-web の形。
+    /// 会話の最後にuserのメッセージとして足す。DSHの既定の実装とnative-webの形
     LastUserMessage,
-    /// 指示を送らない。OpenAI の /responses/compact の形。
+    /// 指示を送らない。OpenAIの/responses/compactの形
     NotSent,
 }
 
-/// 接続先ごとの、指示の決まり。
+/// 接続先ごとの指示の決まり
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InstructionContract {
     pub placement: InstructionPlacement,
-    /// 文字数の上限。Anthropic の単独で呼ぶ形は 16,384。
+    /// 文字数の上限で、Anthropicの単独で呼ぶ形は16,384
     pub max_chars: Option<usize>,
 }
 
-/// 指示の出どころ。
+/// 指示の出どころ
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InstructionSource {
-    /// クレートに入っている既定の指示。
+    /// クレートに入っている既定の指示
     BuiltIn,
-    /// 設定で差し替えた指示。
+    /// 設定で差し替えた指示
     Configured,
-    /// ACON 式の最適化で作った指示（RQ-11）。id は記録に残すための名前。
+    /// ACON式の最適化で作った指示（RQ-11）で、idは記録に残すための名前
     Optimized { id: String },
 }
 
@@ -48,7 +48,7 @@ pub enum InstructionError {
 }
 
 /// 指示が接続先の決まりに合うかを見る。合わない時は、黙って切り詰めずにエラーを返す。
-/// 文字数は、バイトではなく文字で数える。
+/// 文字数はバイトではなく文字で数える。
 pub fn check_instructions(
     instructions: &Instructions,
     contract: InstructionContract,
@@ -87,7 +87,7 @@ mod tests {
             placement: InstructionPlacement::ReplaceDefault,
             max_chars: Some(16_384),
         };
-        // 日本語は 1 文字が 3 バイト。文字で数えるので、16,384 文字までは通る。
+        // 日本語は1文字が3バイトだが、文字で数えるので16,384文字までは通る。
         let fits = instructions(&"あ".repeat(16_384), InstructionSource::Configured);
         let too_long = instructions(&"あ".repeat(16_385), InstructionSource::Configured);
         assert_eq!(check_instructions(&fits, contract), Ok(()));

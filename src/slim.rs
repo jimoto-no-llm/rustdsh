@@ -1,12 +1,12 @@
-// Slim mode: env-only trims. Additive and safe.
-// Telemetry stays off by default for every delegated run (not only slim);
-// see telemetry_env below and docs/PRIVACY.md.
-// Namespace rule (matches dsh convention: DSH_* is owned by dsh itself,
-// so rdsh-private keys live under RDSH_*). The original dsh ignores keys
-// it does not know, so these hints cannot break boot.
-// NOTE: upstream dsh (0.2.0) does not read any RDSH_* key; they only tune
-// rdsh-side behavior. The one env below that the Node runtime itself reads
-// is NODE_COMPILE_CACHE (effective on Node >= 22.1; ignored on older).
+//! Slim mode: env-only trims. Additive and safe.
+//! Telemetry stays off by default for every delegated run (not only slim);
+//! see telemetry_env below and docs/PRIVACY.md.
+//! Namespace rule (matches dsh convention: DSH_* is owned by dsh itself,
+//! so rdsh-private keys live under RDSH_*). The original dsh ignores keys
+//! it does not know, so these hints cannot break boot.
+//! NOTE: upstream dsh (0.2.0) does not read any RDSH_* key; they only tune
+//! rdsh-side behavior. The one env below that the Node runtime itself reads
+//! is NODE_COMPILE_CACHE (effective on Node >= 22.1; ignored on older).
 // ---- feature switches (settings-driven) ----
 
 /// Which slim hints are applied, resolved once per process from
@@ -105,23 +105,23 @@ pub fn describe() -> String {
     parts.join(" ")
 }
 
-// Default on-disk dir for the Node compile cache (V8 code cache for the
-// delegated dsh process). Takes home explicitly so tests stay hermetic.
+/// Default on-disk dir for the Node compile cache (V8 code cache for the
+/// delegated dsh process). Takes home explicitly so tests stay hermetic.
 pub fn default_cache_dir_for(home: &str) -> String {
     format!("{home}/.cache/rdsh-node-compile-cache")
 }
 
-// Process-home version of default_cache_dir_for.
+/// Process-home version of default_cache_dir_for.
 pub fn default_compile_cache_dir() -> Option<String> {
     crate::inspect::home_dir().map(|h| default_cache_dir_for(&h))
 }
 
-// Pure decision for NODE_COMPILE_CACHE: returns the dir to set, or None
-// to leave the child env alone.
-// - rdsh_hint of Some(0) opts out entirely.
-// - rdsh_hint of Some(<path>) places the cache at that dir instead of the
-//   default (RDSH_NODE_COMPILE_CACHE=1 keeps the default).
-// - an existing non-empty user value wins (we never override it).
+/// Pure decision for NODE_COMPILE_CACHE: returns the dir to set, or None
+/// to leave the child env alone.
+/// - rdsh_hint of Some(0) opts out entirely.
+/// - rdsh_hint of `Some(<path>)` places the cache at that dir instead of the
+///   default (RDSH_NODE_COMPILE_CACHE=1 keeps the default).
+/// - an existing non-empty user value wins (we never override it).
 pub fn resolve_node_compile_cache(
     rdsh_hint: Option<&str>,
     existing: Option<&str>,
@@ -142,13 +142,14 @@ pub fn resolve_node_compile_cache(
     Some(default_dir.to_string())
 }
 
-/// 上限を超えた NODE_COMPILE_CACHE を見つけたときに出す助言。
-/// 一度調べたら 24 時間は再確認しない（毎回 2 万ファイルを辿らないため）。
+/// NODE_COMPILE_CACHEが上限を超えたときに出す助言の基準
+///
+/// 毎回2万ファイルを辿らないよう、一度調べたら24時間は再確認しない。
 const COMPILE_CACHE_MAX_BYTES: u64 = 512 * 1024 * 1024;
 const COMPILE_CACHE_MAX_FILES: u64 = 50_000;
 const COMPILE_CACHE_RECHECK: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
 
-/// キャッシュの大きさを、時間と件数の上限つきで測る。
+/// キャッシュの大きさを時間と件数の上限つきで測る。
 fn measure_compile_cache(dir: &std::path::Path) -> (u64, u64) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_millis(120);
     let mut bytes = 0u64;
@@ -176,8 +177,8 @@ fn measure_compile_cache(dir: &std::path::Path) -> (u64, u64) {
     (bytes, files)
 }
 
-/// 肥大した NODE_COMPILE_CACHE を検出して、片付け方を一度だけ伝える。
-/// 削除はしない（利用者のキャッシュを勝手に消さない）。
+/// 肥大したNODE_COMPILE_CACHEを検出して、片付け方を一度だけ伝える。
+/// 削除はしない。利用者のキャッシュを勝手に消さない。
 pub fn compile_cache_advice(dir: &str, locale: crate::locale::Locale) -> Option<String> {
     let path = std::path::Path::new(dir);
     if !path.is_dir() {
@@ -195,7 +196,7 @@ pub fn compile_cache_advice(dir: &str, locale: crate::locale::Locale) -> Option<
         }
     }
     let (bytes, files) = measure_compile_cache(path);
-    // 出したかどうかに関わらず印を置き、確認は 24 時間に一度だけにする。
+    // 出したかどうかに関わらず印を置き、確認は24時間に一度だけにする。
     let _ = std::fs::write(&stamp, b"");
     if bytes < COMPILE_CACHE_MAX_BYTES && files < COMPILE_CACHE_MAX_FILES {
         return None;
@@ -324,7 +325,7 @@ mod tests {
         std::fs::write(dir.join("entry"), b"small").unwrap();
         let advice = compile_cache_advice(dir.to_str().unwrap(), crate::locale::Locale::Japanese);
         assert!(advice.is_none(), "{advice:?}");
-        // 一度見たら印を置き、次は 24 時間スキップする。
+        // 一度見たら印を置き、次は24時間スキップする。
         assert!(dir.with_extension("checked").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }

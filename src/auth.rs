@@ -1,23 +1,23 @@
-// Credential inventory and explicit, source-scoped sharing.
-//
-// Only selected entries from well-known external login stores are mirrored into
-// `$DSH_HOME/.credentials.yaml`, which is the only writable credential layer
-// dsh itself reads for OAuth grants:
-//
-//   ~/.codex/auth.json                  (Codex CLI: ChatGPT OAuth + optional key)
-//   $XDG_DATA_HOME/opencode/auth.json   (opencode logins, e.g. openai OAuth)
-//   ~/.local/share/opencode/auth.json   (same, default data dir)
-//
-// Safety rules (the file holds live secrets, dsh refreshes them in place):
-//   1. never delete or rename anything, only add/replace single entries
-//   2. never overwrite a record with an older grant (compare `expires`,
-//      fall back to source-file mtime vs credentials-file mtime)
-//   3. keep the file at 0600, otherwise dsh refuses to read it
-//   4. every other byte of the document is preserved (line surgery, no re-emit)
+//! Credential inventory and explicit, source-scoped sharing.
+//!
+//! Only selected entries from well-known external login stores are mirrored into
+//! `$DSH_HOME/.credentials.yaml`, which is the only writable credential layer
+//! dsh itself reads for OAuth grants:
+//!
+//!   ~/.codex/auth.json                  (Codex CLI: ChatGPT OAuth + optional key)
+//!   $XDG_DATA_HOME/opencode/auth.json   (opencode logins, e.g. openai OAuth)
+//!   ~/.local/share/opencode/auth.json   (same, default data dir)
+//!
+//! Safety rules (the file holds live secrets, dsh refreshes them in place):
+//!   1. never delete or rename anything, only add/replace single entries
+//!   2. never overwrite a record with an older grant (compare `expires`,
+//!      fall back to source-file mtime vs credentials-file mtime)
+//!   3. keep the file at 0600, otherwise dsh refuses to read it
+//!   4. every other byte of the document is preserved (line surgery, no re-emit)
 
 // Issue #87 epic memo (87-1 design decision, comment only, no routing logic yet):
 //   - Placement UNDECIDED: rdsh is a launcher/sim (passthrough delegation in
-//     src/main.rs), not an LLM gateway. Candidates: (a) advise profile choice
+//     src/passthrough.rs), not an LLM gateway. Candidates: (a) advise profile choice
 //     at startup only, (b) rewrite agent-default-model in cordis.patch.yml,
 //     (c) relay requests. No implementation until 87-1 picks one.
 //   - Price source: official pages only (URL/format/refresh TBD for 2 firms);
@@ -2196,6 +2196,8 @@ fn via_name(api_key_env: &Option<String>) -> String {
     }
 }
 
+/// The provider and model of the `agent-default-model` entry. The model may be
+/// empty; `None` when the entry or its provider is missing.
 fn parse_default_model(text: &str) -> Option<(String, String)> {
     let mut lines = text.lines();
     while let Some(l) = lines.next() {
@@ -2332,10 +2334,7 @@ fn print_guide(locale: crate::locale::Locale) {
     }
 }
 
-/// First-run wizard: sync selected credentials, offer individual key saves, optionally run
-/// the provider login flow or reveal settings dirs, otherwise print the
-/// exact next step. Safe non-interactive: prompts only fire on a TTY.
-/// 既定プロファイル名（settings の general.default_profile）。読めなければ web。
+/// 既定プロファイル名を返す。settingsのgeneral.default_profileが空ならwebを返す。
 fn default_profile_name() -> String {
     let configured = crate::rdsh_config::load().general.default_profile;
     match configured.trim().is_empty() {
@@ -2344,7 +2343,10 @@ fn default_profile_name() -> String {
     }
 }
 
-#[allow(clippy::too_many_arguments)] // setup の入力は CLI フラグをそのまま並べる
+/// First-run wizard: sync selected credentials, offer individual key saves, optionally run
+/// the provider login flow or reveal settings dirs, otherwise print the
+/// exact next step. Safe non-interactive: prompts only fire on a TTY.
+#[allow(clippy::too_many_arguments)] // setupの入力はCLIフラグをそのまま並べる。
 pub fn cmd_setup(
     open: bool,
     login: bool,
@@ -2413,9 +2415,9 @@ pub fn cmd_setup(
     if open && !dry {
         open_settings_dirs(json, locale);
     }
-    // 検出した経路は、鍵が揃っているものだけを黙って登録する（既にある経路は触らない）。
+    // 検出した経路は鍵が揃っているものだけを黙って登録する。既にある経路は触らない。
     let mut registered: Vec<String> = crate::provider_detect::registered_routes(profile, locale);
-    // --json は状態の読み取りなので何も書かない（自動登録もしない）。
+    // --jsonは状態の読み取りなので何も書かない。自動登録もしない。
     if !dry && !json && auto_import {
         let auto_added = crate::provider_detect::auto_import(profile, profile, locale);
         registered = crate::provider_detect::registered_routes(profile, locale);

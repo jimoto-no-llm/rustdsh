@@ -1,34 +1,34 @@
-//! 接続先ごとの対応表（RQ-07）。
+//! 接続先ごとの対応表（RQ-07）
 
 use crate::instructions::{InstructionContract, InstructionPlacement};
 
-/// 圧縮のやり方。
+/// 圧縮のやり方
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
     /// 呼ぶ側が要約を作って置き換える。
     HostSummary,
-    /// プロバイダ側の圧縮を使う。
+    /// プロバイダー側の圧縮を使う。
     ProviderNative(NativeKind),
     /// 自動では圧縮しない。
     Off,
 }
 
-/// プロバイダ側の圧縮の種類。
+/// プロバイダー側の圧縮の種類
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NativeKind {
-    /// OpenAI。リクエストに context_management を付ける形。
+    /// リクエストにcontext_managementを付けるOpenAIの形
     OpenAiInStream,
-    /// OpenAI。/responses/compact を単独で呼ぶ形。
+    /// /responses/compactを単独で呼ぶOpenAIの形
     OpenAiStandalone,
-    /// Anthropic。しきい値で起きる形（compact_20260112）。
+    /// しきい値で起きるAnthropicの形（compact_20260112）
     AnthropicThreshold,
-    /// Anthropic。単独で呼ぶ形。
+    /// 単独で呼ぶAnthropicの形
     AnthropicOnDemand,
-    /// xAI。/responses/compact を単独で呼ぶ形。
+    /// /responses/compactを単独で呼ぶxAIの形
     XaiStandalone,
 }
 
-/// 圧縮の起こし方（RQ-08）。
+/// 圧縮の起こし方（RQ-08）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Trigger {
     Threshold,
@@ -37,7 +37,7 @@ pub enum Trigger {
     Background,
 }
 
-/// 途中を書き換えた後に、モデルの考えた跡が残るか（RQ-03）。
+/// 途中を書き換えた後に、モデルの考えた跡が残るか（RQ-03）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Retention {
     NotKept,
@@ -45,7 +45,7 @@ pub enum Retention {
     Kept,
 }
 
-/// 窓あふれのリクエストを救えるか（RQ-04）。
+/// 窓あふれのリクエストを救えるか（RQ-04）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rescue {
     Possible,
@@ -53,18 +53,18 @@ pub enum Rescue {
     Undeclared,
 }
 
-/// 圧縮結果を、次のリクエストのどこに置くか（RQ-02）。
+/// 圧縮結果を次のリクエストのどこに置くか（RQ-02）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Placement {
-    /// 先頭に、そのまま置く。xAI と、Anthropic の単独で呼ぶ形。
+    /// 先頭にそのまま置く。xAIと、Anthropicの単独で呼ぶ形
     HeadVerbatim,
-    /// 返ってきた位置のまま置く。OpenAI の形。
+    /// 返ってきた位置のまま置く。OpenAIの形
     WhereReturned,
-    /// 要約のメッセージとして置く。HostSummary の形。
+    /// 要約のメッセージとして置く。HostSummaryの形
     AsSummaryMessage,
 }
 
-/// 圧縮結果の中身の形（RQ-10）。
+/// 圧縮結果の中身の形（RQ-10）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResultForm {
     OpaqueEncrypted,
@@ -72,11 +72,11 @@ pub enum ResultForm {
     PlainText,
 }
 
-/// 対応表の 1 行。
+/// 対応表の1行
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Capability {
     pub provider: String,
-    /// None の時は、その接続先の全部のモデルに当てる。
+    /// Noneの時は、その接続先の全部のモデルに当てる。
     pub model: Option<String>,
     pub method: Method,
     pub triggers: Vec<Trigger>,
@@ -85,9 +85,9 @@ pub struct Capability {
     pub placement: Placement,
     pub result_form: ResultForm,
     pub instruction: InstructionContract,
-    /// 根拠にしたページ。
+    /// 根拠にしたページ
     pub source_url: Option<String>,
-    /// 確かめた日。「2026-11-10」の形。
+    /// 確かめた日で、「2026-11-10」の形
     pub checked_at: Option<String>,
 }
 
@@ -102,11 +102,11 @@ pub enum Unsupported {
     TriggerNotAvailable,
 }
 
-/// HostSummary で、表に行がなくても使える起こし方。
+/// HostSummaryで、表に行がなくても使える起こし方
 const HOST_TRIGGERS: [Trigger; 2] = [Trigger::Threshold, Trigger::Manual];
 
 impl Capability {
-    /// 表にない接続先に当てる行。呼ぶ側が要約を作って置き換える。
+    /// 表にない接続先に当てる行を返す。呼ぶ側が要約を作って置き換える。
     pub fn host_summary(provider: &str, model: &str) -> Capability {
         Capability {
             provider: provider.to_string(),
@@ -130,7 +130,7 @@ impl Capability {
 impl CapabilityTable {
     /// 接続先とモデルの行を引く。
     /// モデルまで合う行があれば、それを返す。なければ、モデルを決めていない行を返す。
-    /// 表にない時は HostSummary の行を返す。
+    /// 表にない時はHostSummaryの行を返す。
     pub fn lookup(&self, provider: &str, model: &str) -> Capability {
         let exact = self
             .entries
@@ -149,9 +149,9 @@ impl CapabilityTable {
     /// やり方と起こし方の組み合わせが使えるかを見る。
     /// 使えない時は、近いものに置き換えずにエラーを返す（RQ-08）。
     ///
-    /// Off はいつでも使える。
-    /// HostSummary は、どの接続先でも使える。
-    /// ProviderNative は、表の行と同じ種類の時だけ使える。
+    /// Offはいつでも使える。
+    /// HostSummaryはどの接続先でも使える。
+    /// ProviderNativeは表の行と同じ種類の時だけ使える。
     pub fn require(
         &self,
         provider: &str,

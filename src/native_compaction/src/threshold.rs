@@ -1,46 +1,48 @@
-//! しきい値（RQ-01 と NW-01）。
+//! しきい値（RQ-01とNW-01）
 
-/// 大きさを何で数えるか。
-/// DSH と汎用のものはトークンで数え、native-web の上限はバイトで数える。
+/// 大きさを何で数えるか
+///
+/// DSHと汎用のものはトークンで数え、native-webの上限はバイトで数える。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unit {
     Tokens,
     Bytes,
 }
 
-/// 量の書き方。
-/// 絶対値をもとの書き方にする。割合は、容量が分かる時だけ使える。
+/// 量の書き方
+///
+/// 絶対値をもとの書き方にする。割合は容量が分かる時だけ使える。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Amount {
     Absolute(u64),
-    /// 0 より大きく 1 以下。容量（出力の分を引く前）に掛ける。
+    /// 0より大きく1以下で、出力の分を引く前の容量に掛ける。
     Ratio(f64),
 }
 
-/// 圧縮を起こす点と、直近として残す量。
+/// 圧縮を起こす点と、直近として残す量
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ThresholdPolicy {
     pub trigger: Amount,
     pub retain: Amount,
 }
 
-/// 測る相手の大きさ。モデルの窓か、履歴の上限。
+/// 測る相手の大きさで、モデルの窓か、履歴の上限
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Capacity {
     pub unit: Unit,
-    /// 窓や上限の大きさ。分からない時は None。
+    /// 窓や上限の大きさで、分からない時はNone
     pub size: Option<u64>,
-    /// 出力のために空けておく量。バイトで数える時は 0。
+    /// 出力のために空けておく量で、バイトで数える時は0
     pub output_reserve: u64,
 }
 
-/// 絶対値に直した後のしきい値。
+/// 絶対値に直した後のしきい値
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ResolvedThreshold {
     pub unit: Unit,
     pub trigger: u64,
     pub retain: u64,
-    /// 発動点を「容量 − 出力の分」まで下げた時に true。
+    /// 発動点を「容量 − 出力の分」まで下げた時にtrue
     pub clamped: bool,
 }
 
@@ -48,7 +50,7 @@ pub struct ResolvedThreshold {
 pub enum ThresholdError {
     /// 割合で書いてあるのに、容量が分からない。
     CapacityUnknown,
-    /// 割合が「0 より大きく 1 以下」に入っていない。
+    /// 割合が「0より大きく1以下」に入っていない。
     RatioOutOfRange,
     /// 出力の分を引くと、容量が残らない。
     NoRoom,
@@ -58,7 +60,7 @@ pub enum ThresholdError {
 
 /// 書かれたしきい値を絶対値に直す。
 ///
-/// 決まりは 3 つ。
+/// 決まりは3つある。
 /// 絶対値はそのまま使う。容量が変わっても動かない。
 /// 発動点が「容量 − 出力の分」を超える時は、そこまで下げる。
 /// 残す量が発動点以上の時は、エラーにする。

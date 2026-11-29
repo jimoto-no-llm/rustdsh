@@ -1,6 +1,6 @@
-// Native recursive grep: skips hidden/vendor dirs, caps output.
-// Two phases: sequential walk (fixed order) then parallel grep over files.
-// Stdout matches a sequential scan: per-file hits merge in walk order.
+//! Native recursive grep: skips hidden/vendor dirs, caps output.
+//! Two phases: sequential walk (fixed order) then parallel grep over files.
+//! Stdout matches a sequential scan: per-file hits merge in walk order.
 
 pub fn cmd_search(
     pattern: &str,
@@ -342,8 +342,8 @@ fn truncate(s: &str, n: usize) -> String {
 mod tests {
     use super::*;
 
-    /// 切り詰めは文字数基準。バイト長で判定すると、240文字以下の非ASCII行に
-    /// 偽のマーカーが付く（日本語81文字＝243バイト）。
+    /// 切り詰めは文字数基準で、バイト長で判定すると240文字以下の非ASCII行に
+    /// 偽のマーカーが付く。日本語81文字は243バイトになる。
     #[test]
     fn truncate_marks_only_when_chars_are_actually_cut() {
         let cjk = "あ".repeat(81);

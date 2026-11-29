@@ -1,4 +1,4 @@
-//! xAI の圧縮。/responses/compact を単独で呼ぶ形だけがある。
+//! xAIの圧縮で、/responses/compactを単独で呼ぶ形だけがある。
 //!
 //! 窓に収まっていない会話は救えない。送る前に、呼ぶ側が大きさを確かめる。
 
@@ -7,10 +7,10 @@ use serde_json::{json, Value};
 use super::{is_compaction, responses_usage, NativeError, RequestParts};
 use crate::record::Usage;
 
-/// 単独で呼ぶ時のパス。
+/// 単独で呼ぶ時のパス
 pub const COMPACT_PATH: &str = "/responses/compact";
 
-/// /responses/compact に送る本文を作る。
+/// /responses/compactに送る本文を作る。
 pub fn standalone_request(model: &str, input: Vec<Value>) -> RequestParts {
     RequestParts {
         path: COMPACT_PATH,
@@ -19,18 +19,18 @@ pub fn standalone_request(model: &str, input: Vec<Value>) -> RequestParts {
     }
 }
 
-/// /responses/compact が返した圧縮結果。
+/// /responses/compactが返した圧縮結果
 #[derive(Debug, Clone, PartialEq)]
 pub struct Compaction {
-    /// 圧縮結果の項目。次のリクエストの先頭に、そのまま置く。
+    /// 圧縮結果の項目で、次のリクエストの先頭にそのまま置く。
     pub item: Value,
-    /// 圧縮の呼び出しの使用量。
+    /// 圧縮の呼び出しの使用量
     pub usage: Option<Usage>,
-    /// 圧縮結果にまとめられたメッセージの数。
+    /// 圧縮結果にまとめられたメッセージの数
     pub dropped_message_count: Option<u64>,
 }
 
-/// /responses/compact の応答を読む。output には、圧縮結果が 1 つだけ入っている決まり。
+/// /responses/compactの応答を読む。outputには圧縮結果が1つだけ入っている決まり
 pub fn read_standalone(response: &Value) -> Result<Compaction, NativeError> {
     let output = response
         .get("output")
@@ -60,7 +60,7 @@ pub fn read_standalone(response: &Value) -> Result<Compaction, NativeError> {
     })
 }
 
-/// 次のリクエストの input を作る。圧縮結果を先頭に置き、新しい項目はその後ろにだけ足す。
+/// 次のリクエストのinputを作る。圧縮結果を先頭に置き、新しい項目はその後ろにだけ足す。
 pub fn next_input(item: Value, new_items: Vec<Value>) -> Vec<Value> {
     let mut input = vec![item];
     input.extend(new_items);
@@ -71,7 +71,7 @@ pub fn next_input(item: Value, new_items: Vec<Value>) -> Vec<Value> {
 mod tests {
     use super::*;
 
-    /// xAI のドキュメントに載っている応答の例。
+    /// xAIのドキュメントに載っている応答の例を返す。
     fn documented_response() -> Value {
         json!({
             "id": "cmp_01HZ9P0V8M2YQK3F7C4G6N5R2A",

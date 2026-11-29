@@ -200,7 +200,7 @@ pub fn find_original_dsh() -> Option<String> {
     crate::dsh_env::find_tool_fallback("dsh", me.as_deref())
 }
 
-// Rust target mapped to Node dist labels (node-v<VERSION>-<os>-<arch>).
+/// Rust target mapped to Node dist labels (`node-v<VERSION>-<os>-<arch>`).
 fn current_os_arch() -> (&'static str, &'static str) {
     let os = if cfg!(target_os = "windows") {
         "win"
@@ -217,9 +217,9 @@ fn current_os_arch() -> (&'static str, &'static str) {
     (os, arch)
 }
 
-// Parse node-v<major>.<minor>.<patch>-<os>-<arch>; returns version + labels.
-// Names without a recognizable os/arch suffix return None so trees built
-// for another OS/CPU are never selected.
+/// Parse `node-v<major>.<minor>.<patch>-<os>-<arch>`; returns version + labels.
+/// Names without a recognizable os/arch suffix return None so trees built
+/// for another OS/CPU are never selected.
 pub fn parse_node_tree_version(dir_name: &str) -> Option<((u64, u64, u64), String, String)> {
     let rest = dir_name.strip_prefix("node-v")?;
     let mut parts = rest.split('-');
@@ -242,8 +242,8 @@ pub fn parse_node_tree_version(dir_name: &str) -> Option<((u64, u64, u64), Strin
     Some(((major, minor, patch), os, arch))
 }
 
-// Latest node-v* tree under opt_dir matching this OS/CPU. Pure over the
-// entry names so tests stay hermetic; IO version below wraps it.
+/// Latest node-v* tree under opt_dir matching this OS/CPU. Pure over the
+/// entry names so tests stay hermetic; IO version below wraps it.
 pub fn pick_latest_node_tree<'a>(
     names: &'a [String],
     want_os: &str,
@@ -266,7 +266,7 @@ pub fn pick_latest_node_tree<'a>(
     best.map(|(n, _)| n)
 }
 
-// IO wrapper: scan opt_dir for the newest matching node-v* tree.
+/// IO wrapper: scan opt_dir for the newest matching node-v* tree.
 pub fn latest_node_tree_for(opt_dir: &str) -> Option<String> {
     let (want_os, want_arch) = current_os_arch();
     let entries = std::fs::read_dir(opt_dir).ok()?;
@@ -281,15 +281,16 @@ pub fn latest_node_tree_for(opt_dir: &str) -> Option<String> {
     pick_latest_node_tree(&names, want_os, want_arch).map(|n| format!("{opt_dir}/{n}"))
 }
 
-// Newest matching tree under ~/.local/opt.
+/// Newest matching tree under ~/.local/opt.
 pub fn latest_node_tree() -> Option<String> {
     let home = crate::inspect::home_dir()?;
     latest_node_tree_for(&format!("{home}/.local/opt"))
 }
 
-// Node binary to run .js delegations: PATH lookup checks effective execute
-// permission without spawning (`node --version` costs ~14ms per delegation),
-// else the newest matching tree under ~/.local/opt.
+/// Node binary to run .js delegations: the managed Node first, then a PATH
+/// lookup that checks effective execute permission without spawning
+/// (`node --version` costs ~14ms per delegation), then the newest matching tree
+/// under ~/.local/opt, and finally the newest nvm install.
 pub fn find_node_bin() -> Option<String> {
     if let Some(node) = crate::setup_models::managed_node() {
         return Some(node.to_string_lossy().into_owned());
@@ -325,9 +326,9 @@ pub fn find_node_bin() -> Option<String> {
         .map(|node| node.to_string_lossy().into_owned())
 }
 
-// A versioned Node installation can contain native DSH dependencies built for
-// its interpreter. Prefer that interpreter over an older distribution Node on
-// PATH, resolving launcher symlinks first. Other OS/CPU trees are not usable.
+/// A versioned Node installation can contain native DSH dependencies built for
+/// its interpreter. Prefer that interpreter over an older distribution Node on
+/// PATH, resolving launcher symlinks first. Other OS/CPU trees are not usable.
 fn node_for_dsh(orig: &str) -> Option<String> {
     let entry = std::fs::canonicalize(orig).ok()?;
     let (wanted_os, wanted_arch) = current_os_arch();

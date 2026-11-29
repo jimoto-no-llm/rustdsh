@@ -271,14 +271,14 @@ mod tests {
 
     #[test]
     fn non_ascii_counts() {
-        // 非ASCIIスカラーは1個1トークン。é×4 は8バイトなので、バイト長基準なら 2 に
-        // なってしまう。この assertion が単位の取り違えを検出する。
+        // 非ASCIIスカラーは1個を1トークンと数える。é×4は8バイトなので、バイト長基準なら2に
+        // なってしまう。このassertionが単位の取り違えを検出する。
         assert_eq!(estimate_tokens("\u{e9}\u{e9}\u{e9}\u{e9}"), 4);
         assert_eq!(estimate_tokens("\u{3042}"), 1);
-        // ASCIIランと非ASCIIの境界: ceil(3/4)=1 に非ASCIIの1を足して 2。
+        // ASCIIランと非ASCIIの境界: ceil(3/4)=1に非ASCIIの1を足して2
         assert_eq!(estimate_tokens("abc\u{3042}"), 2);
         assert_eq!(estimate_tokens("\u{3042}abc"), 2);
-        // ASCIIだけの入力は高速パス(バイト長/4)のまま。
+        // ASCIIだけの入力はバイト長を4で割る高速パスのまま
         assert_eq!(estimate_tokens("a"), 1);
         assert_eq!(estimate_tokens("abcXdef"), 2);
     }

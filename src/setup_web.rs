@@ -68,7 +68,7 @@ pub fn cmd_setup_web(
     listener.set_nonblocking(true)?;
     crate::shutdown::install(locale)?;
     let port = listener.local_addr()?.port();
-    // 画面を開く前に、鍵の揃った検出経路を一度だけ登録する（既にある経路は触らない）。
+    // 画面を開く前に、鍵の揃った検出経路を一度だけ登録する。既にある経路は触らない。
     if auto_import {
         let added = crate::provider_detect::auto_import(profile, profile, locale);
         if !added.is_empty() {

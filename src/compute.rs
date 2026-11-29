@@ -26,8 +26,8 @@ use std::time::Instant;
 
 pub const PROTOCOL_VERSION: u32 = 1;
 pub const MAX_TEXT_BYTES: usize = 1_048_576;
-// JSON can encode one text byte as six bytes (e.g. \u0000). Leave bounded
-// space for batch separators, identifiers and protocol fields as well.
+/// JSON can encode one text byte as six bytes (e.g. \u0000). Leave bounded
+/// space for batch separators, identifiers and protocol fields as well.
 pub const MAX_FRAME_BYTES: usize = 6 * MAX_TEXT_BYTES + 65_536;
 pub const MAX_ID_LEN: usize = 128;
 pub const MAX_TOKENS: usize = 200_000;
@@ -212,8 +212,8 @@ pub fn cmd_compute(once: bool, _locale: crate::locale::Locale) -> anyhow::Result
     run_lines(stdin.lock(), &mut out, once)
 }
 
-// Streaming NDJSON loop: one request line in, one response line out.
-// Invalid UTF-8 yields a bad_utf8 error object, never a worker crash.
+/// Streaming NDJSON loop: one request line in, one response line out.
+/// Invalid UTF-8 yields a bad_utf8 error object, never a worker crash.
 fn run_lines<R: BufRead, W: Write>(mut input: R, output: &mut W, once: bool) -> anyhow::Result<()> {
     let mut buf: Vec<u8> = Vec::with_capacity(64 * 1024);
     loop {
@@ -320,7 +320,7 @@ mod tests {
         assert!(resp["elapsed_us"].as_u64().is_some());
     }
 
-    // #389: chars は文字数（Unicode scalar 数）であってバイト数ではない。
+    // #389: charsは文字数であってバイト数ではない。文字数はUnicode scalarの数で数える。
     #[test]
     fn estimate_reports_char_count_not_byte_count() {
         for (text, want) in [("\u{65e5}\u{672c}\u{8a9e}", 3), ("\u{e9}", 1), ("abc", 3)] {
@@ -407,8 +407,8 @@ mod tests {
         assert_eq!(r["code"], "bad_id");
     }
 
-    // run_lines は NDJSON のフェイルセーフ境界: 壊れた行でも落ちずに応答を返し、
-    // 空行は飛ばし、once では最初の1件で止まる。
+    // run_linesはNDJSONのフェイルセーフ境界: 壊れた行でも落ちずに応答を返し、
+    // 空行は飛ばし、onceでは最初の1件で止まる。
     #[test]
     fn run_lines_answers_each_request_in_order() {
         let input = format!(
@@ -469,8 +469,8 @@ mod tests {
         assert_eq!(resp["id"], "a1");
     }
 
-    // id の上限は仕様・エラー文どおり「文字数」。バイト数で判定すると
-    // 非ASCII の id が 128 文字でも拒否される。
+    // idの上限は仕様・エラー文どおり「文字数」で、バイト数で判定すると
+    // 非ASCIIのidが128文字でも拒否される。
     #[test]
     fn accepts_a_128_char_non_ascii_id() {
         let id = "\u{3042}".repeat(MAX_ID_LEN);
