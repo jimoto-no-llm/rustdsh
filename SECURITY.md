@@ -25,21 +25,19 @@ What happens next:
 
 - We confirm the report and agree on a disclosure timeline (default 90 days).
 - We ship a fix and credit you in the release notes (opt-out OK).
-- rdsh doctor / rdsh auth output may be requested - redact tokens first.
+- rdsh doctor / rdsh auth output may be requested. Redact tokens first.
 
 ## Scope Notes
 
-- Agent execution through rdsh delegates to the DSH runtime with its normal
-  tools and normal file access by default. The optional strict boundary
-  (`--share-file`, `features.agent_tool_sandbox=true`, or `RDSH_SECURITY=1`)
-  requires the audited DSH tool adapter and Linux x86_64 kernel isolation, and
-  fails closed on unsupported combinations. With it active, rdsh adds an
-  isolated `rdsh_inspect` tool: it can read only the explicitly shared project
-  files, with disposable temporary storage and no network, host writes,
-  escalation, plugins or background jobs. The other DSH tools keep their
-  upstream permissions, so treat their file access as unchanged; shared
-  contents may reach the configured model provider. Plugins and profiles are
-  trusted code. Direct upstream DSH execution is outside this protection.
-  Upstream Harness vulnerabilities should also be reported upstream.
-- The Node dashboard (dashboard/*) binds to loopback by default. Tailscale
-  Serve QR URLs are credentials - never paste them into public issues.
+By default, delegated `dsh` sessions run with upstream `dsh` tools and normal host file access. Opt-in isolation activates via `--share-file <relative-path>` (repeatable), `rdsh features on agent_tool_sandbox`, or `RDSH_SECURITY=1` (refuses to launch if `$DSH_HOME/rdsh.json` explicitly sets `features.agent_tool_sandbox = false`).
+
+### Protected delegated tools
+
+Strict isolation requires Linux `x86_64`, `/usr/bin/bwrap`, `/usr/bin/prlimit`, and an audited `@deepseek-ai/dsh` + `@deepseek-ai/dsh-tools` pair (`0.2.0-rc.2`, `0.2.1-alpha.1`, `0.2.1-alpha.3`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.2`, `0.2.2-alpha.3`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`) verified by SHA-256 in [src/tool_security.rs](src/tool_security.rs) and [security/preload.mjs](security/preload.mjs), and fails closed on unsupported combinations.
+
+- **Restricts**: registers `rdsh_inspect` inside `bwrap` + seccomp + `prlimit` (no network, no host writes, no escalation, plugins, or background jobs, disposable `/tmp`, read-only `/workspace` snapshot of only explicitly shared regular files, max 256 files / 1 MiB each / 8 MiB total, rejecting symlinks, hard links, dotfiles, and credential/key filenames).
+- **Does not restrict**: other upstream `dsh` tools keep normal host permissions, shared file contents can reach the configured LLM provider, plugins and profiles run as trusted code, direct upstream `dsh` execution bypasses `rdsh`, and upstream Harness vulnerabilities should also be reported upstream.
+
+### Local dashboard
+
+- The Node dashboard (`dashboard/*`) binds to loopback by default. Tailscale Serve QR URLs are credentials. Never paste them into public issues.

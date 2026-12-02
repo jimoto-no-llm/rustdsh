@@ -11,7 +11,7 @@ sh scripts/dev-setup.sh   # toolchain check, git hooks, conflict-friendly git co
 sh scripts/check.sh       # CI-equivalent checks for the areas you changed
 ```
 
-See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for the dev container, hooks and the
+See [docs/development.md](docs/development.md) for the dev container, hooks and the
 conflict-avoidance workflow.
 
 Full test matrix before a PR:
@@ -28,7 +28,7 @@ sh tests/regress.sh
 # Installer or release packaging changes (containers, offline file:// base):
 tests/install-isolated.sh --source local
 (cd dashboard && npm ci && npm test)   # if you touched dashboard/
-# If UI or HTTP behavior changed, follow tests/e2e/README.md and run:
+# If UI or HTTP behavior changed, follow docs/development.md and run:
 RDSH_E2E_BIN=./target/release/rdsh npm test --prefix tests/e2e
 # Also run the tests/*.test.mjs that CI does not list (sh scripts/check.sh
 # full picks these up automatically), e.g.:
@@ -41,7 +41,7 @@ node --test tests/tui-web-surface.test.mjs
 - All green before opening: fmt, clippy (zero warnings), tests, regress.
 - Behavior changes need a before/after output diff attached.
 - Keep PRs small and single-topic; hot-path changes need benchmark numbers
-  (see `docs/BENCHMARKS.md`).
+  (see [docs/development.md](docs/development.md)).
 - Branch from a fresh `origin/main` and update early when `main` moves.
   Before pushing, `sh scripts/check-conflicts.sh --open-prs` shows conflicts
   with `main` and open PRs touching the same files. PRs that stop merging
@@ -56,7 +56,7 @@ node --test tests/tui-web-surface.test.mjs
 
 ## Architecture rules
 
-- Never reimplement the agent loop or profile boot (see `docs/ARCHITECTURE.md`).
+- Never reimplement the agent loop or profile boot (see [AGENTS.md](AGENTS.md)).
 - Delegation stays byte-identical; `--passthrough` is the reference behavior.
 - `doctor` must stay truthful about wrappers, shadowing, and auth state.
 
@@ -74,9 +74,8 @@ For the full proposal backlog, see the index at
 Admin settings live in [issue #11](https://github.com/jimoto-no-llm/rustdsh/issues/11).
 Contributors only need this: open PRs against `main`, keep checks green.
 
-Current repository settings and label conventions are documented in
-[PROJECT-SETUP.md](docs/PROJECT-SETUP.md). Release preparation follows
-[RELEASING.md](docs/RELEASING.md) and the published v0.2.0 format.
+Current repository settings, label conventions, and release preparation
+instructions are documented in [docs/development.md](docs/development.md).
 
 ---
 
@@ -92,7 +91,7 @@ Current repository settings and label conventions are documented in
 
 初めに `sh scripts/dev-setup.sh` を実行し、検証は `sh scripts/check.sh` で
 まとめて行います。dev container や hooks の説明、コンフリクトを回避するワークフローについては
-[DEVELOPMENT.md](docs/DEVELOPMENT.md) に記載されています。
+[docs/development.md](docs/development.md) に記載されています。
 
 ### Pull Request
 
