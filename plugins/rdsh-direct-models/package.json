@@ -31,7 +31,6 @@
     "claude-catalog.mjs",
     "devin-tool.mjs",
     "cordis.patch.yml",
-    "requirements.txt",
-    "README.md"
+    "requirements.txt"
   ]
 }

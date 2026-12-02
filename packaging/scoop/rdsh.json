@@ -1,6 +1,6 @@
 {
     "version": "0.17.0",
-    "description": "Fast, safe Rust launcher for DeepSeek Harness (dsh)",
+    "description": "Rust wrapper for DeepSeek Harness (dsh)",
     "homepage": "https://github.com/jimoto-no-llm/rustdsh",
     "license": "MIT",
     "architecture": {

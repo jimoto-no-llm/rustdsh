@@ -1,7 +1,7 @@
 {
   "name": "rdsh-ptc-catalog",
   "version": "0.1.0",
-  "description": "Scope-bound discovery and a bounded SDK presentation for the original DSH PTC runtime",
+  "description": "SDK discovery and catalog view for the DSH PTC runtime",
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -11,8 +11,7 @@
     "index.js",
     "catalog.js",
     "tools.js",
-    "cordis.patch.yml",
-    "README.md"
+    "cordis.patch.yml"
   ],
   "engines": {
     "node": ">=22.22.0"

@@ -5,7 +5,7 @@
   "license": "MIT",
   "description": "Public Host administration schemas for the authenticated Rust TUI",
   "exports": { ".": "./index.js", "./client": "./client.js" },
-  "files": ["index.js", "client.js", "catalog.js", "schema.js", "http-actions.js", "host-runtime.js", "settings-document.js", "cordis.patch.yml", "README.md"],
+  "files": ["index.js", "client.js", "catalog.js", "schema.js", "http-actions.js", "host-runtime.js", "settings-document.js", "cordis.patch.yml"],
   "engines": { "node": ">=22" },
   "scripts": { "test": "node --test test/*.test.mjs" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" },

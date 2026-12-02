@@ -43,11 +43,11 @@ WINDOWS_REGISTRY = "release-digests-windows.tsv"
 CHANGELOG = "CHANGELOG.md"
 MAC_ASSETS = ("rdsh-macos-arm64.tar.gz", "rdsh-macos-x64.tar.gz")
 WINDOWS_ASSET = "rdsh-windows-x64.zip"
-DESCRIPTION = "Fast, safe Rust launcher for DeepSeek Harness (dsh)"
+DESCRIPTION = "Rust wrapper for DeepSeek Harness (dsh)"
 LONG_DESCRIPTION = (
-    "rdsh is a Rust launcher for DeepSeek Harness (dsh). It speeds up the "
-    "commands used most often (token counting, search, session management and "
-    "diagnostics) and delegates conversations and model runs to the original dsh."
+    "rdsh is a Rust wrapper for DeepSeek Harness (dsh). It provides runtime "
+    "setup, plugin and desktop management, built-in Rust terminal and browser "
+    "UIs, local diagnostics and search commands, and passthrough delegation to dsh."
 )
 TAGS = ("cli", "launcher", "deepseek", "dsh", "rust")
 
