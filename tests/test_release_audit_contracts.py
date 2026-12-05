@@ -25,9 +25,9 @@ class DocumentationContracts(unittest.TestCase):
         block = source.split("const AUDITED_ADAPTERS", 1)[1].split("];", 1)[0]
         expected = set(re.findall(r'dsh_version:\s*"([^"]+)"', block))
         self.assertTrue(expected)
-        for file, heading in [("README.md", "### Protected delegated tools"),
-                              ("README.ja.md", "## 保護付き起動に対応しているバージョン")]:
-            text = (ROOT / file).read_text().split(heading, 1)[1].split("\n### ", 1)[0]
+        for file, heading in [("SECURITY.md", "### Protected delegated tools")]:
+            section = (ROOT / file).read_text().split(heading, 1)[1]
+            text = re.split(r"\n#{2,3} ", section, maxsplit=1)[0]
             with self.subTest(file=file):
                 self.assertEqual(set(re.findall(VERSION, text)), expected)
 
@@ -35,14 +35,14 @@ class DocumentationContracts(unittest.TestCase):
         source = (ROOT / "dashboard/adapter-catalog.mjs").read_text()
         values = re.search(r"export const versions = (\[[^;]+\]);", source).group(1)
         expected = set(json.loads(values))
-        row = next(line for line in (ROOT / "docs/CLI-ADAPTERS.md").read_text().splitlines()
+        row = next(line for line in (ROOT / "docs/dashboard.md").read_text().splitlines()
                    if line.startswith("| DSH |"))
         self.assertEqual(set(re.findall(VERSION, row)), expected)
 
     def test_documented_switch_defaults_match_the_rust_catalog(self):
         source = (ROOT / "src/rdsh_config.rs").read_text()
         defaults = dict(re.findall(r'FeatureDef\s*\{\s*id:\s*"([^"]+)",\s*default:\s*(true|false)', source))
-        doc = (ROOT / "docs/RDSH-SETTINGS.md").read_text()
+        doc = (ROOT / "docs/plugins.md").read_text()
         for feature in ["discord", "telemetry", "update_check", "update_notifications",
                         "search-web", "web_search_bridge", "release_probe"]:
             row = re.search(r"^\| " + re.escape(feature) + r" \| (on|off) \|", doc, re.M)

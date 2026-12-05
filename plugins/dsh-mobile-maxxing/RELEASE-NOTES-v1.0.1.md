@@ -74,6 +74,6 @@ dsh plugin add https://github.com/kuraneko1/dsh-mobile-maxxing/releases/download
 
 ## 検証
 
-- 自動テスト: 本体 680 件（666 pass / 14 skip / 0 fail）、locale 41 件（41 pass）
+- 自動テスト: 本体 680 件（666 成功 / 14 スキップ / 0 失敗）、locale 41 件（41 成功）
 - `node tools/build-client.mjs --check`: 65名前空間 / 2915キー、英語フォールバック 0
 - `node tools/extract-upstream.mjs --check`: 上流スナップショットと一致

@@ -6,7 +6,7 @@ which third-party software this repository uses, with which terms.
 
 ## Upstream DeepSeek Harness (`dsh`)
 
-The upstream runtime is installed separately (npm or a package manager) and
+The upstream runtime is installed via npm or a package manager and
 keeps its own license. The `@deepseek-ai/*` packages this repository pins
 declare MIT at those versions:
 
@@ -21,7 +21,7 @@ declare MIT at those versions:
 | `@deepseek-ai/cordis` | `4.0.4`, `4.1.0` | MIT |
 
 Other packages in that scope are published under their own terms and their
-license is not fixed across versions: check the package you install. The
+license is not fixed across versions: inspect the package you install. The
 Credits section of [README.md](README.md#credits) lists the third-party DSH
 plugins this repository adapts or recommends, with each author and license.
 
@@ -31,8 +31,8 @@ Every crate reachable from `Cargo.lock`, dev-dependencies included, is
 permissively licensed. [deny.toml](deny.toml) pins the allowed set with
 `include-dev = true` (cargo-deny skips dev-dependencies by default) and the
 `Rust dependency audit` job in
-[rust-audit.yml](.github/workflows/rust-audit.yml) enforces it, so a copyleft
-license or an unknown registry cannot enter the dependency tree unnoticed.
+[rust-audit.yml](.github/workflows/rust-audit.yml) enforces it, blocking any copyleft
+license or unlisted registry from entering the dependency tree unnoticed.
 
 Allowed set: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-3-Clause,
 BSL-1.0, CDLA-Permissive-2.0, ISC, Unicode-3.0, Unlicense and Zlib. Reproduce
