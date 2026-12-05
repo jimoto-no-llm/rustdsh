@@ -1,7 +1,7 @@
 # Spec vs runtime reconciliation
 
-Use this when the task depends on what an installed DSH or rdsh actually
-supports, not only on what a document says. The goal is a short, dated diff
+Use this when the task depends on what an installed DSH or rdsh
+supports, not only on what a document says. The goal is a dated diff
 between the verified baseline, the installed packages, and this host's
 configuration.
 
@@ -15,18 +15,18 @@ dumps into a record. Record names, versions, counts, and states only.
 | Installed DSH | `dsh --version` | The version string |
 | Installed rdsh | `rdsh --version` | The version string |
 | Published DSH | `npm view @deepseek-ai/dsh@latest version` | The version string |
-| Profile names | `rdsh profiles` | Directory names, and that this is not the active profile |
-| Skill names | `rdsh skills` | Directory names, and that this does not prove model visibility |
+| Profile names | `rdsh profiles` | Directory names (not the active profile) |
+| Skill names | `rdsh skills` | Directory names (does not prove model visibility) |
 | Feature switches | `rdsh features --json` | `id`, `enabled`, `default`, `explicit`, `summary` |
 | Catalog sync state | `rdsh models` | Per profile and provider: up to date, skipped, or the reason |
-| Route and key state | `rdsh provider list --json` | Route ids, `apiKeyEnv` names, `key` state, model counts |
+| Route and key state | `rdsh provider list --json` | Provider routing ids, `apiKeyEnv` names, `key` state, model counts |
 | Host summary | `rdsh doctor` | The summary lines alone |
 
-`rdsh doctor` reads authentication state on its current path. Run it only
-when the task authorizes that read, and record the summary rather than the
-raw output. Do not use the delegated `rdsh dump-config` as a routine probe:
-it emits a broad effective configuration and calls the authentication sync.
-Never read or quote `.credentials.yaml`, provider keys, or token caches.
+Running `rdsh doctor` inspects authentication state on its current path. Run it only
+when the task authorizes the inspection, and record the summary rather than the
+raw output. Do not use the delegated `rdsh dump-config` as a routine probe,
+because it emits a broad effective configuration and calls the authentication sync.
+Never inspect or quote `.credentials.yaml`, provider keys, or token caches.
 
 ## Measured baseline
 
@@ -44,7 +44,7 @@ claim about another install.
 | `rdsh features --json` | `config` plus `features[]` with `id`, `enabled`, `default`, `explicit`, `summary` |
 | `rdsh models` | `openai-codex` up to date (9 listed) on `headless`, `migration`, `sdk`; `openai-codex` and `kimi-coding` skipped on `tui` and `web` as "unsupported inline or aliased mapping" |
 | `rdsh provider list --json` | `schema: 1`; presets `hai`, `local-openai`, `sarashina`, `commandcode`; `headless` also reports a configured `opencode-free` route with `key: present`; `migration`, `sdk`, `tui`, `web` report only the presets |
-| `rdsh doctor` | `dsh` 0.2.0-rc.2, Node 22.x, 5 local profiles, desktop app not found, Fedora optional tools present, authentication summary only |
+| `rdsh doctor` | `dsh` 0.2.0-rc.2, Node 22.x, 5 local profiles, desktop app not found, Fedora extra tools present, authentication summary only |
 
 The last two rows are the kind of mismatch this procedure exists to catch:
 a profile can declare routes that the native readers do not list, so
@@ -53,7 +53,7 @@ a profile can declare routes that the native readers do not list, so
 ## Procedure
 
 1. Read `dsh --version` and `rdsh --version`, and note the host.
-2. Compare them with the verified baseline in
+2. Match the observed versions against the verified baseline in
    [the source index](source-index.md). If they differ, the baseline's
    statements are no longer presumed to hold.
 3. Pick the authority for each claim, in this order:
@@ -76,7 +76,7 @@ Checked 2026-10-17:
   rdsh version is now recorded above.
 - `rdsh models` reports `skipped: the patch entry uses an unsupported inline
   or aliased mapping` for `tui` and `web` even though `web` declares
-  provider model lists, so a skip is not evidence that no models are declared.
+  provider model lists, so a skip is not evidence of absent model declarations.
 - `rdsh provider list --json` lists configured non-preset routes for
   `headless` but not for `web`. Use it with `rdsh models` and the profile's
-  own `cordis.patch.yml` before concluding that a route is absent.
+  own `cordis.patch.yml` before concluding a route is absent.

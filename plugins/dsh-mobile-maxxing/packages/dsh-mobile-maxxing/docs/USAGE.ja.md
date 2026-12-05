@@ -115,7 +115,7 @@ PC と共通のテーマは 設定 → 一般 → 外観 です。
 
 ### 言語
 
-`lang` の既定は `ja` です。ホストは正規化した値を index の
+`lang` の既定は `ja` です。ホストは正規化した値を `index.html` の
 `globalThis.__RDSH_PWA_LANG__` に注入し、このパッケージのブラウザ側は `document.lang` より
 これを優先します（シェルの `document.lang` は書き換えません）。manifest・サービスワーカーの
 オフライン表示・通知文面も同じ値に従います（通知だけ変えたいときは `notifications.lang` を
@@ -419,7 +419,7 @@ node scripts/pack-all.mjs   # dist/ に配布用 tarball を作る
   消すと既定の「共有設定に従う」に戻ります）。
 - オフラインページは保存済みテーマを読めない（Service Worker から `localStorage` を
   参照できない）ため、OS のライト／ダーク設定に従います。
-- 同じ `DSH_HOME` を2つの現行 host で使う場合、push store は
+- 同じ `DSH_HOME` を2つの現行 host で使う場合、プッシュストアは
   `DSH_HOME/dsh-mobile-maxxing/push.json` を共有します。実旧 `DSH-PWA` host は
   `DSH_HOME/rdsh-pwa/push.json` を使うため、rename 後は同じ `DSH_HOME` でも同じ
   ファイルではありません。ただし、その旧 writer に同じ push.json を共有させると、
@@ -485,4 +485,4 @@ iPhone の実機（2026-10-26、iOS 27.2）で次を確認した。
 | [`dsh-sound-notifications`](https://github.com/cwd514/dsh-sound-notifications)（MIT, © cwd514） | 効果音の考え方（イベント種別ごとの音、`onlyWhenHidden` のような前面判定） |
 | **[`rdsh-mobile-ui`](https://github.com/jimoto-no-llm/rustdsh)**（MIT、移植は sahenjp、原案は [Smart-DSH](https://github.com/hikarioyama/Smart-DSH) の hikarioyama） | スマホ幅レイアウトの考え方と、実際に効いていた指定。**折りたたみ時のグリッド列の固定**（`centerCol: 2` / `rightbarCol: 3`）、**ヘッダー左 64px の余白**（ハンバーガーボタンを避ける）、**チャット幅を固定px ではなくカラム基準にする**方法（`--dsh-chat-user-width` / `--dsh-chat-content-width` / `--dsh-composer-card-max-width` を 100% にする）。このパッケージは同プラグイン無しでも成立するよう、いずれも `data-rdsh-*` フックで自前に持っている |
 | [`web-push`](https://github.com/web-push-libs/web-push)（MIT） | RFC 8291/8292 の解釈の確認（実装は自前） |
-| DSH 本体（`@deepseek-ai/dsh-*`） | トースト部品（`primitives.Toast`）、`uiWorkspace` / `sessions` / `agents` / `webServer` の各サービス |
+| DSH 本体（`@deepseek-ai/dsh-*`） | トースト部品（`primitives.Toast`）、`uiWorkspace` / `sessions` / `"agents"` / `webServer` の各サービス |

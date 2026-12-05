@@ -6,14 +6,14 @@
 | ----------- | ---------------------------------------------------- |
 | Issues      | Bugs, feature requests and usage questions           |
 | Advisories  | Vulnerabilities - see SECURITY.md, never pub issues  |
-| Discord     | Community chat and quick questions (Japanese OK)     |
+| Discord     | Community chat and general questions (Japanese OK)   |
 
 Japanese is welcome (Japanese OK). The issue forms accept Japanese.
 
 ## Discord
 
 The community server is [Discord](https://discord.gg/r7PPXTYGmf).
-Ask quick questions, share setups, or follow announcements there. Bugs and
+Ask questions, share setups, or follow announcements there. Bugs and
 feature requests still belong in the issue tracker so they stay searchable.
 
 ## Before opening an issue
@@ -27,4 +27,4 @@ feature requests still belong in the issue tracker so they stay searchable.
 ## Response expectations
 
 Maintained by volunteers - typical first response is a few days.
-Security reports get priority (see SECURITY.md).
+Security reports get priority, as documented in [SECURITY.md](SECURITY.md).

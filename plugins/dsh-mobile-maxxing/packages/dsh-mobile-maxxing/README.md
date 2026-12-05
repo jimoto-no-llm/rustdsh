@@ -91,7 +91,7 @@ npm test     # Node.js のテスト + 任意の Chrome CSS fixture 7件
 A single integrated plugin that makes the DSH (DeepSeek Harness) Web UI pleasant on phones and tablets:
 installable PWA, notifications and a phone/tablet layout chosen by device mode.
 The CJK autolink fix stays a separate package (`rdsh-markdown-cjk`) because this package deliberately
-leaves the PC renderer untouched. **It installs on a stock DSH** — the core needs no other `rdsh-*`
+leaves the PC renderer untouched. **It installs on a stock DSH** — the core requires no other `rdsh-*`
 plugin and no external npm package.
 
 ## Install
@@ -127,15 +127,15 @@ To develop against this checkout (installs the dependency and the bundle):
 dsh plugin --profile web add link:/path/to/dsh-mobile-maxxing
 ```
 
-**That is all.** No companion plugin, no `web-push`, no build step. The shared Japanese UI
-is owned only by the optional separate `dsh-locale-ja` package (not in this tarball, never
+**Setup is complete.** No companion plugin, no `web-push`, no build step. The shared Japanese UI
+is owned only by the separate `dsh-locale-ja` package (not in this tarball, never
 auto-enabled):
 
 ```sh
 dsh plugin --profile web add kuraneko1/dsh-locale-ja
 ```
 
-See the [dsh-locale-ja repository](https://github.com/kuraneko1/dsh-locale-ja) for details.
+Details are in the [dsh-locale-ja repository](https://github.com/kuraneko1/dsh-locale-ja).
 DSH 0.2.2-alpha.2 ships Japanese itself and does not need this package.
 local-tarball install.
 

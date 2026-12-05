@@ -35,7 +35,7 @@ On Windows PowerShell, run the Windows installer.
 
 Both installers set up the private `dsh` runtime and launch initial setup page with essential plugins. You can also install only the binary with `cargo install rdsh`.
 
-Run `./install.sh --help` for installer flags.
+Installer flags: `./install.sh --help`.
 
 ### Desktop
 
@@ -52,11 +52,11 @@ cargo run --release
 
 On macOS, run `apps/rdsh-desktop/packaging/macos/bundle.sh` after `cargo build --release` to build a `.app` bundle. On Linux, run `rdsh desktop web-ui on` to run the native client as a background local web service.
 
-To attach bundled plugins to the official Electron DeepSeek Harness Desktop app, pass `--desktop` to `./install.sh`, pass `-Desktop` to `.\install.ps1`, or run `rdsh desktop install`. Build scripts for an unsigned Electron fork live in `desktop/`, documented in [docs/desktop.md](docs/desktop.md).
+To attach bundled plugins to the official Electron DeepSeek Harness Desktop app, run `./install.sh --desktop`, `.\install.ps1 -Desktop`, or `rdsh desktop install`. Build scripts for an unsigned Electron fork are in `desktop/`, documented in [docs/desktop.md](docs/desktop.md).
 
 ### Update
 
-Rerun `./install.sh --from-release` (or `./install.sh`) on Linux, macOS, and WSL, or `.\install.ps1 -FromRelease` (or `.\install.ps1`) on Windows PowerShell. Refresh bundled plugins with `rdsh plugins update`.
+Rerun `./install.sh --from-release` (or `./install.sh`) on Linux, macOS, and WSL, or `.\install.ps1 -FromRelease` (or `.\install.ps1`) on Windows PowerShell. Use `rdsh plugins update` to refresh bundled plugins.
 
 ```sh
 rdsh plugins update
@@ -89,14 +89,14 @@ rdsh web
 
 Use `rdsh web` or `rdsh tui` to launch the `dsh` interfaces.
 
-Use `rdsh native-web --workspace .` or `rdsh native-tui --workspace .` to run the built-in Rust agent loop and UI directly without starting Node.js `dsh` (`native-tui` also accepts `--backend dsh`).
+Use `rdsh native-web --workspace .` or `rdsh native-tui --workspace .` to run the built-in Rust agent loop and UI directly without starting Node.js `dsh` (`--backend dsh` is also available in `native-tui`).
 
 ## Plugins
 
 Managed via `rdsh plugins status`, `rdsh plugins install`, `rdsh plugins update`, and `plugins/install.sh` (catalog in [src/plugin_catalog.json](src/plugin_catalog.json)).
 
 - Essential bundled plugins include [`rdsh-settings`](docs/plugins.md#rdsh-settings), [`rdsh-mobile-ui`](docs/plugins.md#rdsh-mobile-ui), [`dsh-mobile-maxxing`](docs/plugins.md#dsh-mobile-maxxing), [`rdsh-answer-guard`](docs/plugins.md#rdsh-answer-guard), [`rdsh-web-search-searxng`](docs/plugins.md#rdsh-web-search-searxng), [`rdsh-update-banner`](docs/plugins.md#rdsh-update-banner), [`rdsh-web-cache`](docs/plugins.md#rdsh-web-cache), [`rdsh-no-feedback`](docs/plugins.md#rdsh-no-feedback), and [`rdsh-no-feedback-client`](docs/plugins.md#rdsh-no-feedback-client).
-- Essential upstream npm packages attached alongside them include [`@deepseek-ai/dsh-tool-present`](docs/plugins.md#dsh-tool-present), [`@deepseek-ai/dsh-tool-ask-user`](docs/plugins.md#dsh-tool-ask-user), [`@deepseek-ai/dsh-tool-str-replace-editor`](docs/plugins.md#dsh-tool-str-replace-editor), [`@deepseek-ai/dsh-skill-office`](docs/plugins.md#dsh-skill-office), [`@deepseek-ai/dsh-hooks-claude-code`](docs/plugins.md#dsh-hooks-claude-code), [`@deepseek-ai/dsh-tool-bash-persistent`](docs/plugins.md#dsh-tool-bash-persistent), and [`@deepseek-ai/dsh-mcp-client`](docs/plugins.md#dsh-mcp-client).
+- Essential upstream npm packages attached alongside the bundled plugins include [`@deepseek-ai/dsh-tool-present`](docs/plugins.md#dsh-tool-present), [`@deepseek-ai/dsh-tool-ask-user`](docs/plugins.md#dsh-tool-ask-user), [`@deepseek-ai/dsh-tool-str-replace-editor`](docs/plugins.md#dsh-tool-str-replace-editor), [`@deepseek-ai/dsh-skill-office`](docs/plugins.md#dsh-skill-office), [`@deepseek-ai/dsh-hooks-claude-code`](docs/plugins.md#dsh-hooks-claude-code), [`@deepseek-ai/dsh-tool-bash-persistent`](docs/plugins.md#dsh-tool-bash-persistent), and [`@deepseek-ai/dsh-mcp-client`](docs/plugins.md#dsh-mcp-client).
 - Recommended starter plugins enabled by default on `web` and `desktop` include bundled [`rdsh-translation`](docs/plugins.md#rdsh-translation), [`rdsh-subagent-optimizer`](docs/plugins.md#rdsh-subagent-optimizer), and [`dsh-intelligent-ui`](docs/plugins.md#dsh-intelligent-ui), plus GitHub packages [`dsh-sound-notifications`](docs/plugins.md#dsh-sound-notifications) and [`dsh-gitview`](docs/plugins.md#dsh-gitview).
 - Recommended opt-in bundled plugins include [`rdsh-compaction`](docs/plugins.md#rdsh-compaction), [`rdsh-llm-native`](docs/plugins.md#rdsh-llm-native), [`rdsh-compute`](docs/plugins.md#rdsh-compute), [`rdsh-easy-work`](docs/plugins.md#rdsh-easy-work), [`rdsh-ui-comfort`](docs/plugins.md#rdsh-ui-comfort), and [`rdsh-subagent-route`](docs/plugins.md#rdsh-subagent-route).
 - Extra bundled plugins, patches, and skills under `plugins/` include [`rdsh-agent-ui`](docs/plugins.md#rdsh-agent-ui), [`rdsh-budget-guard`](docs/plugins.md#rdsh-budget-guard), [`rdsh-devin-cli`](docs/plugins.md#rdsh-devin-cli), [`rdsh-direct-models`](docs/plugins.md#rdsh-direct-models), [`rdsh-llm-muse-code-subscription`](docs/plugins.md#rdsh-llm-muse-code-subscription), [`rdsh-mcp-exposure`](docs/plugins.md#rdsh-mcp-exposure), [`rdsh-mcp-oauth`](docs/plugins.md#rdsh-mcp-oauth), [`rdsh-model-call`](docs/plugins.md#rdsh-model-call), [`rdsh-ptc-catalog`](docs/plugins.md#rdsh-ptc-catalog), [`rdsh-release-probe`](docs/plugins.md#rdsh-release-probe), [`rdsh-session-cleanup`](docs/plugins.md#rdsh-session-cleanup), [`rdsh-tui-admin`](docs/plugins.md#rdsh-tui-admin), [`mcp-resource-artifacts`](docs/plugins.md#mcp-resource-artifacts), [`workflow-board`](docs/plugins.md#workflow-board), and the [`rdsh-docs`](docs/plugins.md#rdsh-docs) skill (`plugins/skills/rdsh-docs/`, installed with `plugins/install-skills.sh`). See [docs/plugins.md](docs/plugins.md).

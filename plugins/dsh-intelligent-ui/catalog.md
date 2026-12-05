@@ -4,13 +4,13 @@ One call renders one view. Blocks render top to bottom in the order you write th
 
 Top level: `{ title?, summary?, blocks: [ ... ] }`
 
-- `title` — short heading above the view. Omit it when the view needs no heading.
-- `summary` — one line under the title. Write the takeaway, not a table of contents.
+- `title` — heading above the view. Omit it when the view requires no heading.
+- `summary` — one line under the title. State the takeaway, not a table of contents.
 - `blocks` — 1 to 40 blocks. `section`, `row`, and `tabs` nest further blocks, up to 6 levels deep.
 
 ## Layout
 
-- `section` — `{ title?, subtitle?, blocks }`. A titled group. Use it to divide a long view.
+- `section` — `{ title?, subtitle?, blocks }`. A titled group. Use it to divide a multi-block view.
 - `row` — `{ blocks }`. Two to four blocks side by side; wraps to one column when narrow. Use it for a group of `stat` blocks or two paired cards.
 - `text` — `{ text, style? }`. `style` is `body` (default), `lead` (one emphasized sentence), or `caption` (small and muted).
 - `callout` — `{ tone, title?, text }`. `tone` is `info`, `success`, `warn`, or `error`. Reserve it for the conclusion, a risk, or a next step — not for ordinary sentences.
@@ -20,19 +20,19 @@ Top level: `{ title?, summary?, blocks: [ ... ] }`
 ## Data
 
 - `table` — `{ columns: [{ key, label, align?, format? }], rows: [{ <key>: value }], sortable?, initialSort?, title? }`.
-  `align` is `left` (default), `right`, or `center`; use `right` for numbers. `format` is `text`, `number`, or `percent`, where `percent` reads the cell as a fraction: `0.42` shows as `42%`. `sortable` defaults to false. `initialSort` is `{ key, dir: "asc" | "desc" }`. Up to 100 rows: show the rows that carry the answer instead of dumping a dataset. Every row cell must use a column `key`; a missing cell renders blank.
+  `align` is `left` (default), `right`, or `center`, using `right` for numbers. `format` is `text`, `number`, or `percent`, where `percent` formats the cell as a fraction: `0.42` shows as `42%`. `sortable` defaults to false. `initialSort` is `{ key, dir: "asc" | "desc" }`. Up to 100 rows: show the rows that carry the answer instead of dumping a dataset. Every row cell must use a column `key`, and an omitted cell renders blank.
 - `chart` — `{ kind, categories, series: [{ label, data, color? }], stacked?, yLabel?, title? }`.
   `kind` is `bar`, `line`, or `pie`. `categories` are the x-axis labels (or the slice labels for `pie`), and every series `data` holds exactly one number per category. `pie` takes exactly one series. Omit `color` and the view picks from the theme; a `color` is a theme token name such as `--dsw-alias-brand-primary`.
-- `comparison` — `{ columns: [{ label, hint? }], rows: [{ attribute, values }], title? }`. Options side by side. Each row's `values` holds one cell per column, in column order. Prefer it over `table` when the user is choosing between a few options.
-- `timeline` — `{ items: [{ label, detail?, at? }], title? }`. Ordered steps, phases, or history. `at` is a short time label.
+- `comparison` — `{ columns: [{ label, hint? }], rows: [{ attribute, values }], title? }`. Options side by side. Each row's `values` array contains one cell per column, in column order. Prefer it over `table` when the user is choosing between a few options.
+- `timeline` — `{ items: [{ label, detail?, at? }], title? }`. Ordered steps, phases, or history. `at` is a time label.
 - `diagram` — `{ nodes: [{ id, label, detail?, group? }], edges: [{ from, to, label? }], layout?, title? }`. `layout` is `flow` (default), `tree`, or `cycle`. Every `id` must be unique and every edge must reference existing ids. Selecting a node reveals its `detail`. Nodes in the same `group` share a color.
 - `tabs` — `{ tabs: [{ label, blocks }] }`. Use it when one question has two to four parallel answers, such as detail per environment or per plan. When everything should be visible at once, use `section` instead.
 
 ## Interaction
 
-- `inputs` — `{ fields, title?, submit? }`. Declares named inputs the user can change. `submit` is `{ label, message }`: pressing it sends `message` to you as the user's next message, with each `{{name}}` replaced by the current value of input `name` — a `select` contributes its option's `label`, not its `value`.
+- `"inputs"` block — `{ fields, title?, submit? }`. Declares named inputs the user can change. `submit` is `{ label, message }`: submitting delivers `message` to you as the user's next message, with each `{{name}}` replaced by the current value of input `name` — a `select` contributes its option's `label`, not its `value`.
 - `calc` — `{ label, expr, format?, hint? }`. A value recomputed in the browser whenever an input changes. `format` is `{ prefix?, suffix?, decimals?, percent? }`.
-- `buttons` — `{ buttons: [{ label, message?, open?, style? }] }`. `style` is `primary` or `default`. Each button carries exactly one of `message` (send it to you) or `open` (open that file path). Two to four buttons.
+- `buttons` — `{ buttons: [{ label, message?, open?, style? }] }`. `style` is `primary` or `default`. Each button carries exactly one of `message` (delivered to you) or `open` (open that file path). Two to four buttons.
 
 ## Input fields
 
@@ -43,7 +43,7 @@ Top level: `{ title?, summary?, blocks: [ ... ] }`
 - `text`, `textarea` — `value` is the initial string.
 - `number`, `range` — `min`, `max`, `step`, and a numeric `value`. `range` requires both `min` and `max`.
 - `select` — `options: [{ value, label }]` is required, and `value` is the initially selected option.
-- `checkbox` — a boolean `value`.
+- `checkbox` — a `value` of type boolean.
 
 ## calc expressions
 
@@ -68,7 +68,7 @@ A choice between options:
       { "label": "B で見積書を作る", "message": "プランBで3年分の見積書を作って", "style": "primary" } ] } ] }
 ```
 
-A small calculator that hands the user's numbers back to you:
+A calculator that hands the user's numbers back to you:
 
 ```json
 { "title": "月額コスト試算", "blocks": [
@@ -81,7 +81,7 @@ A small calculator that hands the user's numbers back to you:
     "format": { "prefix": "¥", "decimals": 0 } } ] }
 ```
 
-A trend with the numbers behind it:
+A trend with the underlying numbers:
 
 ```json
 { "blocks": [

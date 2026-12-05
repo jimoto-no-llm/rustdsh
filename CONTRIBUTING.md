@@ -39,24 +39,24 @@ node --test tests/tui-web-surface.test.mjs
 
 - PR body is 4 lines: overview / changes / verification / caveats.
 - All green before opening: fmt, clippy (zero warnings), tests, regress.
-- Behavior changes need a before/after output diff attached.
-- Keep PRs small and single-topic; hot-path changes need benchmark numbers
-  (see [docs/development.md](docs/development.md)).
-- Branch from a fresh `origin/main` and update early when `main` moves.
-  Before pushing, `sh scripts/check-conflicts.sh --open-prs` shows conflicts
-  with `main` and open PRs touching the same files. PRs that stop merging
-  cleanly get the `needs-rebase` label automatically.
+- Behavior changes require a before/after output diff attached.
+- Keep PRs small and single-topic, and hot-path changes require benchmark numbers
+  (documented in [docs/development.md](docs/development.md)).
+- Branch from a fresh `origin/main` and rebase when `main` advances.
+  Before pushing, `sh scripts/check-conflicts.sh --open-prs` reports conflicts
+  with `main` and open PRs touching the same files. Automation applies the
+  `needs-rebase` label to PRs with merge conflicts.
 
 ## UI changes (required)
 
-- Attach real before/after PNG screenshots. Text-only descriptions are not enough.
-- Animated flows: add a short GIF plus PNGs for steps a GIF cannot show.
-- Screenshots must be real captures, never mockups.
+- Attach before/after PNG screenshots captured from a running session. Text-only descriptions are not enough.
+- Animated flows: add a GIF plus PNGs for steps a GIF cannot show.
+- Screenshots must be captured from a running session rather than mockups.
 - Add measured numbers for anything performance-related.
 
 ## Architecture rules
 
-- Never reimplement the agent loop or profile boot (see [AGENTS.md](AGENTS.md)).
+- Never reimplement the agent loop or profile boot, as defined in [AGENTS.md](AGENTS.md).
 - Delegation stays byte-identical; `--passthrough` is the reference behavior.
 - `doctor` must stay truthful about wrappers, shadowing, and auth state.
 
@@ -65,14 +65,14 @@ node --test tests/tui-web-surface.test.mjs
 Use the issue forms (bug / feature / performance / docs). Include:
 `rdsh --version`, `rdsh doctor`, OS/shell, repro steps.
 
-For the full proposal backlog, see the index at
+The full proposal backlog index is in
 [issue #74](https://github.com/jimoto-no-llm/rustdsh/issues/74)
 (all 72 proposals mapped to feature issues, priority P0-P3).
 
 ## Branch protection (`main`)
 
-Admin settings live in [issue #11](https://github.com/jimoto-no-llm/rustdsh/issues/11).
-Contributors only need this: open PRs against `main`, keep checks green.
+Admin settings are in [issue #11](https://github.com/jimoto-no-llm/rustdsh/issues/11).
+Contributors open PRs against `main` and keep CI green.
 
 Current repository settings, label conventions, and release preparation
 instructions are documented in [docs/development.md](docs/development.md).

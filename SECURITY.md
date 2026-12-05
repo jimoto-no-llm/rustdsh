@@ -35,7 +35,7 @@ By default, delegated `dsh` sessions run with upstream `dsh` tools and normal ho
 
 Strict isolation requires Linux `x86_64`, `/usr/bin/bwrap`, `/usr/bin/prlimit`, and an audited `@deepseek-ai/dsh` + `@deepseek-ai/dsh-tools` pair (`0.2.0-rc.2`, `0.2.1-alpha.1`, `0.2.1-alpha.3`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.2`, `0.2.2-alpha.3`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`) verified by SHA-256 in [src/tool_security.rs](src/tool_security.rs) and [security/preload.mjs](security/preload.mjs), and fails closed on unsupported combinations.
 
-- **Restricts**: registers `rdsh_inspect` inside `bwrap` + seccomp + `prlimit` (no network, no host writes, no escalation, plugins, or background jobs, disposable `/tmp`, read-only `/workspace` snapshot of only explicitly shared regular files, max 256 files / 1 MiB each / 8 MiB total, rejecting symlinks, hard links, dotfiles, and credential/key filenames).
+- **Restricts**: registers `rdsh_inspect` inside `bwrap` + seccomp + `prlimit` (no network, no host filesystem modification, no privilege escalation, no plugins, and no background jobs, disposable `/tmp`, read-only `/workspace` snapshot of only explicitly shared regular files, max 256 files / 1 MiB each / 8 MiB total, rejecting symlinks, hard links, dotfiles, and credential/key filenames).
 - **Does not restrict**: other upstream `dsh` tools keep normal host permissions, shared file contents can reach the configured LLM provider, plugins and profiles run as trusted code, direct upstream `dsh` execution bypasses `rdsh`, and upstream Harness vulnerabilities should also be reported upstream.
 
 ### Local dashboard

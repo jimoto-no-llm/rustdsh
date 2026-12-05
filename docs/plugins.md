@@ -1,6 +1,6 @@
 # Plugins and feature switches
 
-A **profile** is a named directory under `$DSH_HOME/profiles/<name>` (such as `web`, `headless`, `acp`, or `desktop`) that stores its own `package.json` plugin manifest and `cordis.patch.yml` configuration. A **plugin** is a JavaScript package attached to a profile to add agent tools, UI views, model adapters, or lifecycle hooks to `dsh` (the `@deepseek-ai/dsh` Node.js CLI).
+A **profile** is a named directory under `$DSH_HOME/profiles/<name>` (such as `web`, `headless`, `acp`, or `desktop`) containing its own `package.json` plugin manifest and `cordis.patch.yml` configuration. A **plugin** is a JavaScript package attached to a profile to add agent tools, UI views, model adapters, or lifecycle hooks to `dsh` (the `@deepseek-ai/dsh` Node.js CLI).
 
 All plugin tiers and package specs described here come from [src/plugin_catalog.json](../src/plugin_catalog.json), [plugins/install.sh](../plugins/install.sh), [plugins/install-skills.sh](../plugins/install-skills.sh), and [src/rdsh_config.rs](../src/rdsh_config.rs).
 
@@ -15,7 +15,7 @@ rdsh plugins update [--check] [--json]
 ```
 
 - `rdsh plugins status` reports missing essential and recommended packages for a profile without writing anything.
-- `rdsh plugins install` attaches missing essential packages and the selected recommended set (`starter` by default on `web` and `desktop`, `none` on `headless`). Release installs unpack bundled plugins into `$DSH_HOME/rdsh-plugins/current/plugins` when no checkout is passed via `--plugins-dir`.
+- `rdsh plugins install` attaches absent essential packages and the selected recommended set (`starter` by default on `web` and `desktop`, `none` on `headless`). Release installs unpack bundled plugins into `$DSH_HOME/rdsh-plugins/current/plugins` when `--plugins-dir` is omitted.
 - `rdsh plugins update` updates the release copy of bundled plugins (run with `--check` to inspect without modifying files). Set `RDSH_PLUGINS_SKIP_UPDATE=1` or `RDSH_PLUGINS_UPDATE_INTERVAL_HOURS` (default `24`) to control automatic background checks.
 - The `desktop` profile is reserved for the Electron Desktop app and cannot be edited by `dsh plugin`. Use `rdsh desktop install` instead (see [desktop.md](desktop.md)).
 
@@ -29,7 +29,7 @@ PROFILE=web ./plugins/install.sh [--recommended=all|starter|none|list|id,id] [--
 
 Supported environment overrides for `plugins/install.sh`: `PROFILE`, `DRY_RUN`, `RECOMMENDED`, `SOUND`, `GITVIEW`, `COMPUTE`, `EASY_WORK`, `SUBAGENTS`, `SUBAGENT_ROUTE`, `UI_COMFORT`, `INTELLIGENT_UI`, `TRANSLATION`, and `RDSH_BIN`.
 
-To install or refresh filesystem skills (the bundled `plugins/skills/rdsh-docs` skill and the external `ponytail*` skills) under `$DSH_HOME/skills` while saving backups to `$DSH_HOME/skill-backups/`:
+To install or refresh filesystem skills (the bundled `plugins/skills/rdsh-docs` skill and third-party `ponytail*` skills) under `$DSH_HOME/skills` while saving backups to `$DSH_HOME/skill-backups/`:
 
 ```sh
 DSH_HOME=~/.dsh ./plugins/install-skills.sh
@@ -71,7 +71,7 @@ Package `@deepseek-ai/dsh-mcp-client` (npm, all profiles). Loads tools from exte
 
 ### rdsh-settings
 
-Bundled (`plugins/rdsh-settings/`, all profiles). Adds the `rdsh` section in DSH settings, Discord Rich Presence (`/api/rdsh-discord`, `/api/rdsh-discord/icon`), and `$DSH_HOME/rdsh.json` config editing.
+Bundled (`plugins/rdsh-settings/`, all profiles). Adds the `rdsh` section in DSH settings, Discord RPC presence (`/api/rdsh-discord`, `/api/rdsh-discord/icon`), and `$DSH_HOME/rdsh.json` config editing.
 
 ### rdsh-mobile-ui
 
@@ -107,7 +107,7 @@ Bundled (`plugins/rdsh-no-feedback-client/`, attached when `features.feedback` i
 
 ## Recommended plugins
 
-Recommended plugins are optional extensions selected by `--recommended` (or `RECOMMENDED`). Items marked starter are enabled by default for the `web` and `desktop` profiles.
+Recommended plugins are add-on extensions selected by `--recommended` (or `RECOMMENDED`). Items marked starter are enabled by default for the `web` and `desktop` profiles.
 
 ### rdsh-compaction
 
@@ -143,7 +143,7 @@ ID `subagent-route`, bundled (`plugins/rdsh-subagent-route/`, opt-in). Configure
 
 ### dsh-sound-notifications
 
-ID `sound`, GitHub (`github:cwd514/dsh-sound-notifications`, starter). Plays sound effects and sends desktop notifications on turn completion.
+ID `sound`, GitHub (`github:cwd514/dsh-sound-notifications`, starter). Plays sound effects and triggers desktop notifications on turn completion.
 
 ### dsh-gitview
 
@@ -155,11 +155,11 @@ ID `intelligent-ui`, bundled (`plugins/dsh-intelligent-ui/`, starter). Adds inte
 
 ## Additional bundled plugins, source patches, and skills
 
-These directories live under `plugins/` and are installed manually with `dsh plugin --profile <name> add <path>`, applied to an upstream checkout, or installed by `plugins/install-skills.sh`.
+These directories are under `plugins/` and are installed manually with `dsh plugin --profile <name> add <path>`, applied to an upstream checkout, or installed by `plugins/install-skills.sh`.
 
 ### rdsh-agent-ui
 
-Plugin (`plugins/rdsh-agent-ui/`). Renders in-conversation interactive cards, charts, tables, and choices via `/api/rdsh-agent-ui/surface` and `/api/rdsh-agent-ui/action`. Run tests with `node --test plugins/rdsh-agent-ui/test/*.test.mjs`.
+Plugin (`plugins/rdsh-agent-ui/`). Renders in-conversation interactive cards, charts, tables, and choices via `/api/rdsh-agent-ui/surface` and `/api/rdsh-agent-ui/action`. Test command: `node --test plugins/rdsh-agent-ui/test/*.test.mjs`.
 
 ### rdsh-budget-guard
 
@@ -167,31 +167,31 @@ Plugin (`plugins/rdsh-budget-guard/`). Loopback model-call budget guard hook tal
 
 ### rdsh-devin-cli
 
-Plugin (`plugins/rdsh-devin-cli/`). Approval-gated delegation to `~/.local/bin/devin` in the current workspace without model SDK dependencies. Run tests with `npm test --prefix plugins/rdsh-devin-cli`.
+Plugin (`plugins/rdsh-devin-cli/`). Approval-gated delegation to `~/.local/bin/devin` in the current workspace without model SDK dependencies. Test command: `npm test --prefix plugins/rdsh-devin-cli`.
 
 ### rdsh-direct-models
 
-Plugin (`plugins/rdsh-direct-models/`). Official SDK and Claude CLI JSON turn bridge (`agy-sdk.mjs`, `agy-sdk.py`, `cursor-sdk.mjs`, `claude-cli.mjs`, `devin-tool.mjs`) used by `rdsh native-tui` and `rdsh native-web`. Run tests with `npm test --prefix plugins/rdsh-direct-models`.
+Plugin (`plugins/rdsh-direct-models/`). Official SDK and Claude CLI JSON turn bridge (`agy-sdk.mjs`, `agy-sdk.py`, `cursor-sdk.mjs`, `claude-cli.mjs`, `devin-tool.mjs`) used by `rdsh native-tui` and `rdsh native-web`. Test command: `npm test --prefix plugins/rdsh-direct-models`.
 
 ### rdsh-llm-muse-code-subscription
 
-Plugin (`plugins/rdsh-llm-muse-code-subscription/`). Opt-in Muse Code subscription compatibility adapter for `@deepseek-ai/dsh-llm`. Run tests with `npm test --prefix plugins/rdsh-llm-muse-code-subscription`.
+Plugin (`plugins/rdsh-llm-muse-code-subscription/`). Opt-in Muse Code subscription compatibility adapter for `@deepseek-ai/dsh-llm`. Test command: `npm test --prefix plugins/rdsh-llm-muse-code-subscription`.
 
 ### rdsh-mcp-exposure
 
-Plugin (`plugins/rdsh-mcp-exposure/`). Exact-name versus pattern MCP tool exposure filtering (`direct`, `deferred`, `hidden`) and diagnostics. Run tests with `npm test --prefix plugins/rdsh-mcp-exposure`.
+Plugin (`plugins/rdsh-mcp-exposure/`). Exact-name versus pattern MCP tool exposure filtering (`direct`, `deferred`, `hidden`) and diagnostics. Test command: `npm test --prefix plugins/rdsh-mcp-exposure`.
 
 ### rdsh-mcp-oauth
 
-Plugin (`plugins/rdsh-mcp-oauth/`). OAuth login and credential seam CLI for MCP servers (`node plugins/rdsh-mcp-oauth/cli.mjs verify-seam|install-seam|diagnose|login|finish`). Run tests with `npm test --prefix plugins/rdsh-mcp-oauth`.
+Plugin (`plugins/rdsh-mcp-oauth/`). OAuth login and credential seam CLI for MCP servers (`node plugins/rdsh-mcp-oauth/cli.mjs verify-seam|install-seam|diagnose|login|finish`). Test command: `npm test --prefix plugins/rdsh-mcp-oauth`.
 
 ### rdsh-model-call
 
-Plugin (`plugins/rdsh-model-call/`). Exposes the `model_call` tool delegating prompts through the DSH subagent workspace and permission runtime. Run tests with `node --test plugins/rdsh-model-call/test/*.test.mjs`.
+Plugin (`plugins/rdsh-model-call/`). Exposes the `model_call` tool delegating prompts through the DSH subagent workspace and permission runtime. Test command: `node --test plugins/rdsh-model-call/test/*.test.mjs`.
 
 ### rdsh-ptc-catalog
 
-Plugin (`plugins/rdsh-ptc-catalog/`). Scope-bound SDK discovery and catalog presentation for `@deepseek-ai/dsh-tools` `0.2.2-rc.5` PTC runtime (refuses guarded native mode). Run tests with `npm test --prefix plugins/rdsh-ptc-catalog`.
+Plugin (`plugins/rdsh-ptc-catalog/`). Scope-bound SDK discovery and catalog presentation for `@deepseek-ai/dsh-tools` `0.2.2-rc.5` PTC runtime (refuses guarded native mode). Test command: `npm test --prefix plugins/rdsh-ptc-catalog`.
 
 ### rdsh-release-probe
 
@@ -199,11 +199,11 @@ Plugin (`plugins/rdsh-release-probe/`). Qualification-only Cordis plugin gated b
 
 ### rdsh-session-cleanup
 
-Plugin (`plugins/rdsh-session-cleanup/`). Attaches `cleanupSessionResourcesAsync` cleanup for the `headless` profile (`@earendil-works/pi-ai`). Run tests with `node --test plugins/rdsh-session-cleanup/test/*.test.mjs`.
+Plugin (`plugins/rdsh-session-cleanup/`). Attaches `cleanupSessionResourcesAsync` cleanup for the `headless` profile (`@earendil-works/pi-ai`). Test command: `node --test plugins/rdsh-session-cleanup/test/*.test.mjs`.
 
 ### rdsh-tui-admin
 
-Plugin (`plugins/rdsh-tui-admin/`). Host administration schemas (`rdshTuiAdmin/catalog`, `rdshTuiAdmin/readSettingsDocument`, `rdshTuiAdmin/saveSettingsDocument`) for the Rust TUI. Run tests with `node --test plugins/rdsh-tui-admin/test/*.test.mjs`.
+Plugin (`plugins/rdsh-tui-admin/`). Host administration schemas (`rdshTuiAdmin/catalog`, `rdshTuiAdmin/readSettingsDocument`, `rdshTuiAdmin/saveSettingsDocument`) for the Rust TUI. Test command: `node --test plugins/rdsh-tui-admin/test/*.test.mjs`.
 
 ### mcp-resource-artifacts
 
@@ -215,7 +215,7 @@ Source patch (`plugins/workflow-board/`). Verified DSH workflow member board sou
 
 ### rdsh-docs
 
-Skill (`plugins/skills/rdsh-docs/`). Bundled `dsh` filesystem skill with focused `rdsh` documentation references, installed into `$DSH_HOME/skills` by [plugins/install-skills.sh](../plugins/install-skills.sh). Run tests with `node --test dashboard/test/rdsh-docs-skill.test.mjs`.
+Skill (`plugins/skills/rdsh-docs/`). Bundled `dsh` filesystem skill with focused `rdsh` documentation references, installed into `$DSH_HOME/skills` by [plugins/install-skills.sh](../plugins/install-skills.sh). Test command: `node --test dashboard/test/rdsh-docs-skill.test.mjs`.
 
 ## Feature switches (`rdsh features`)
 
@@ -223,8 +223,8 @@ Feature flags are persisted in `$DSH_HOME/rdsh.json` under `"features"` and togg
 
 | Feature | Default | Purpose |
 | --- | --- | --- |
-| discord | off | Discord Rich Presence, off by default (needs the DSH web service running) |
-| telemetry | off | Let delegated DSH send session telemetry (OpenTelemetry) |
+| discord | off | Discord RPC presence, off by default (requires the DSH web service running) |
+| telemetry | off | Allow delegated DSH to export session telemetry (OpenTelemetry) |
 | update_check | on | Look for `rustdsh` updates and show the update banner |
 | update_notifications | on | Push a notification when an update is found |
 | sound | on | Allow the DSH sound notifications install (installer `SOUND=0` to skip) |
@@ -244,10 +244,10 @@ Feature flags are persisted in `$DSH_HOME/rdsh.json` under `"features"` and togg
 | setup_web | on | `rdsh setup --web` local setup page |
 | sessions_token_cache | on | Cache decompressed session token sizes |
 | node_compile_cache | on | Node compile cache for delegated runs (`Node >= 22.1`) |
-| web_gzip_level | on | Raise the DSH web server gzip level for a smaller first load |
-| web_assets | on | Precompress web shell assets in Rust and serve them with immutable caching |
-| compaction_policy | off | Pass per-model compaction thresholds from `rdsh-compaction.json` to DSH at boot |
-| zdr | off | Refuse a boot whose compaction would send content to a route not verified as zero data retention |
+| web_gzip_level | on | Increase the DSH web server gzip level for a smaller first load |
+| web_assets | on | Precompress web shell assets in Rust and serve the bundle with immutable caching |
+| compaction_policy | off | Apply per-model compaction thresholds from `rdsh-compaction.json` to DSH at boot |
+| zdr | off | Refuse a boot whose compaction would forward prompts to a route not verified as zero data retention |
 | slim_lazy_plugins | on | Ask DSH to load plugins lazily in slim mode |
 | slim_disable_voice | on | Disable DSH voice features in slim mode |
 | slim_disable_auto_review | on | Disable DSH auto review in slim mode |

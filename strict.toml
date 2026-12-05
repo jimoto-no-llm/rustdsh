@@ -1,0 +1,62 @@
+# STRICT configuration manifest (`strict init`)
+# Documentation: https://github.com/Somme4096/STRICT
+
+[terms]
+# Exogenous architectural terms and repository symbols -> OntoSort
+"/api/" = "Endpoint"
+"/api/admin/" = "Endpoint"
+"/api/admin/cancel" = "Endpoint"
+"/api/admin/catalog" = "Endpoint"
+"/api/admin/input" = "Endpoint"
+"/api/admin/job" = "Endpoint"
+"/api/admin/start" = "Endpoint"
+"/api/answer" = "Endpoint"
+"/api/approval" = "Endpoint"
+"/api/approve" = "Endpoint"
+"/api/bench" = "Endpoint"
+"/api/cancel" = "Endpoint"
+"/api/controls" = "Endpoint"
+"/api/doctor" = "Endpoint"
+"/api/done" = "Endpoint"
+"/api/dsh-mobile-maxxing/push/ack" = "Endpoint"
+"/api/dsh-mobile-maxxing/push/config" = "Endpoint"
+"/api/dsh-mobile-maxxing/push/mobile-send" = "Endpoint"
+"/api/dsh-mobile-maxxing/push/preview" = "Endpoint"
+"/api/dsh-mobile-maxxing/push/subscribe" = "Endpoint"
+
+[rules]
+profile = "standard"   # strict | standard | relaxed
+deny_warnings = true
+allow = ["E103", "E405", "E406", "E501", "E502", "E503"]
+
+[lexicon]
+# allow_metaphors = ["pipeline"]
+# deny_terms = ["magic", "leverage"]
+# allow_modifiers = ["fast"]
+# deny_evaluatives = ["blazingly"]
+# deny_veridicals = ["definitely"]
+# allow_idioms = ["lazy evaluation", "smart pointer"]
+# allow_code_atoms = []
+
+[files]
+include = ["**/*.md", "**/*.markdown"]
+exclude = [
+  ".git/**",
+  "node_modules/**",
+  "dist-newstyle/**",
+  "target/**",
+  "CHANGELOG.md",
+  "apps/rdsh-desktop/vendor/**",
+  "CODE_OF_CONDUCT.md",
+  "**/*.ja.md",
+  "**/*.zh-CN.md",
+  "docs/releases/**",
+]
+
+[harvest]
+# include_dirs = ["src", "app"]
+# exclude_dirs = ["test", "bench"]
+
+[sections]
+# ignore_headings = ["Changelog"]
+# negative_qud_headings = ["Caveats"]

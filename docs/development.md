@@ -4,7 +4,7 @@ This page documents contributor setup, test suites, native compaction tests, bro
 
 ## Environment setup and PR checks
 
-Run [scripts/dev-setup.sh](../scripts/dev-setup.sh) to verify local tool versions (`git >= 2.38`, Rust `>= 1.85` with `rustfmt` and `clippy`, `node >= 22`, `npm`, `python3 >= 3.11`, optional `zstd`, `gh`, `shellcheck`), configure local `.githooks`, and optionally install `dashboard/node_modules`:
+Run [scripts/dev-setup.sh](../scripts/dev-setup.sh) to inspect local tool versions (`git >= 2.38`, Rust `>= 1.85` with `rustfmt` and `clippy`, `node >= 22`, `npm`, `python3 >= 3.11`, and `zstd`, `gh`, `shellcheck` when installed), configure local `.githooks`, and optionally install `dashboard/node_modules`:
 
 ```sh
 sh scripts/dev-setup.sh --check
@@ -36,7 +36,7 @@ tests/install-isolated.sh --source local
 
 ## Native compaction library (`src/native_compaction/`, `crates/native-compaction/`)
 
-`native_compaction` holds I/O-free compaction helpers (thresholds, cut selection, break-even cost, capability tables, and audit records) shared with [Cargo.toml](../Cargo.toml) (`[lib]`) and [crates/native-compaction/Cargo.toml](../crates/native-compaction/Cargo.toml):
+`native_compaction` provides I/O-free compaction helpers (thresholds, cut selection, break-even cost, capability tables, and audit records) shared with [Cargo.toml](../Cargo.toml) (`[lib]`) and [crates/native-compaction/Cargo.toml](../crates/native-compaction/Cargo.toml):
 
 ```sh
 cargo test --locked --lib
@@ -99,7 +99,7 @@ python3 scripts/update-packaging-manifests.py --check
 python3 -m unittest discover -s tests -p 'test_release_*.py'
 ```
 
-`scripts/update-packaging-manifests.py` reads `release-digests.tsv`, `release-digests-windows.tsv`, and `CHANGELOG.md` to regenerate [packaging/homebrew/rdsh.rb](../packaging/homebrew/rdsh.rb), [packaging/scoop/rdsh.json](../packaging/scoop/rdsh.json), and the three manifests in `packaging/winget/`.
+The manifest generator (`scripts/update-packaging-manifests.py`) regenerates [packaging/homebrew/rdsh.rb](../packaging/homebrew/rdsh.rb), [packaging/scoop/rdsh.json](../packaging/scoop/rdsh.json), and the three manifests in `packaging/winget/` from `release-digests.tsv`, `release-digests-windows.tsv`, and `CHANGELOG.md`.
 
 ## Compaction evaluation (`tools/compaction-eval/`)
 

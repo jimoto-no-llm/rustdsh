@@ -1,7 +1,7 @@
 # Agent rules
 
 - Always use period and comma instead of semicolon. This applies to every user-facing and agent-facing instructions, including comments.
-- Do not write comments or descriptions inside the code that are more than one(1) line unless absolutely necessary and user agreed.
+- Limit inline code comments and descriptions to one(1) line unless absolutely necessary and approved by the user.
 
 ## Documentation layout
 
@@ -11,9 +11,9 @@
 
 ## Local checks before pushing
 
-- Check toolchain and hooks: `sh scripts/dev-setup.sh --check`.
+- Run the toolchain and hook verification: `sh scripts/dev-setup.sh --check`.
 - Run CI-matched checks for changed areas: `sh scripts/check.sh`.
-- Check merge conflicts and open PR overlap: `sh scripts/check-conflicts.sh --open-prs`.
+- Inspect merge conflicts and open PR overlap: `sh scripts/check-conflicts.sh --open-prs`.
 - Run CLI regression tests: `sh tests/regress.sh`.
 
 ## Cross-file invariants
