@@ -1255,6 +1255,11 @@ fn localize_command_tree(
 
 fn command_about(parent: &str, name: &str) -> Translation {
     match name {
+        "doctor" if parent == "swarm" => ("运行 Gas City 诊断", "Gas Cityの診断を実行"),
+        "doctor" if parent == "cloud" => (
+            "检查所选云端后端是否可用",
+            "選択したクラウドバックエンドが利用可能か確認",
+        ),
         "start" if parent == "swarm" => ("启动 Gas City", "Gas Cityを起動"),
         "stop" if parent == "swarm" => ("停止 Gas City", "Gas Cityを停止"),
         "init" if parent == "swarm" => ("初始化 Gas City", "Gas Cityを初期化"),
@@ -1858,29 +1863,30 @@ mod cli_tree_tests {
 
     #[test]
     fn shared_command_names_use_their_parent_for_translation() {
-        for (locale, files, settings, install, update) in [
-            (
-                Locale::Chinese,
-                "复制会话声明的文件",
-                "读取一个设置值",
-                "安装 rustxng",
-                "更新捆绑插件",
-            ),
-            (
-                Locale::Japanese,
-                "セッションの成果物をコピー",
-                "設定値を1つ読み取る",
-                "rustxng をインストール",
-                "同梱プラグインを更新",
-            ),
-        ] {
+        for locale in [Locale::Chinese, Locale::Japanese] {
             let mut command = localized_command(locale);
-            for (name, expected) in [
-                ("files", files),
-                ("settings", settings),
-                ("rustxng", install),
-                ("plugins", update),
+            for (name, chinese, japanese) in [
+                (
+                    "doctor",
+                    "检查本地 DSH 安装状态",
+                    "ローカルの DSH のインストール状況を確認",
+                ),
+                ("swarm", "运行 Gas City 诊断", "Gas Cityの診断を実行"),
+                (
+                    "cloud",
+                    "检查所选云端后端是否可用",
+                    "選択したクラウドバックエンドが利用可能か確認",
+                ),
+                ("files", "复制会话声明的文件", "セッションの成果物をコピー"),
+                ("settings", "读取一个设置值", "設定値を1つ読み取る"),
+                ("rustxng", "安装 rustxng", "rustxng をインストール"),
+                ("plugins", "更新捆绑插件", "同梱プラグインを更新"),
             ] {
+                let expected = if locale == Locale::Chinese {
+                    chinese
+                } else {
+                    japanese
+                };
                 let help = command
                     .find_subcommand_mut(name)
                     .unwrap()
