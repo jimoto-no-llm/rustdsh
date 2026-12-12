@@ -1,7 +1,5 @@
-//! `rdsh setup --web`: floating first-run connect UI on localhost.
-//! One-shot local server (127.0.0.1 only): Apple-style glass page showing
-//! OAuth/API-key status and guided setup actions. The browser can open when a
-//! terminal or desktop session is available.
+//! `rdsh setup --web` serves the first-run setup page on 127.0.0.1 only.
+//! The server exits when the user finishes setup.
 
 use std::borrow::Cow;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
