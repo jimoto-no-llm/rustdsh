@@ -1,77 +1,81 @@
 # rdsh の使い方と設定の復旧
 
-初めて使う方は、[セットアップ手順](SETUP.md)に沿ってモデルから返事が届くところまで確認してください。
+初めての方は[セットアップ手順](SETUP.md)に沿ってモデルを選び、短いメッセージを送ってみてください。
 
-## 1. 導入を確認する
+## 1. インストール後に動作を確かめる
 
-[インストール](../README.ja.md#インストール)後に環境を確認するには、次のコマンドを実行します。
+[インストール](../README.ja.md#インストール)した `rdsh` のバージョンと、DSH が見つかるかどうかを確認します。
 
 ```sh
 rdsh --version
 rdsh doctor
 ```
 
-[`rdsh doctor`](DOCTOR.md) は DSH の場所やバージョン、プロファイル、認証の概要を表示します。
-モデルに接続できるかどうかは、実際にメッセージを送って確認してください。
+[`rdsh doctor`](DOCTOR.md) は DSH の場所とバージョン、プロファイル、認証の状態を表示します。
+選んだモデルが応答するかどうかは、会話を始めて確認してください。
 
 ## 2. 接続先や表示言語を変更する
 
-`rdsh setup --web` で設定画面を開き、「AIとつなぐ」で接続先を選び直します。
-[接続先を手動で登録する方法](PROVIDERS.md)もあります。
+モデルを切り替えるには、`rdsh setup --web` で設定画面を開き、「AIとつなぐ」で接続先を選び直します。
+一覧にない接続先は[手動で登録](PROVIDERS.md)できます。
 
-rdsh の表示言語は `rdsh settings set general.language ja` で日本語に変更できます。
-`ja` のほかに、英語の `en`、簡体字中国語の `zh-CN`、自動選択の `auto` を指定できます。
-モデルの応答、ファイル名、API の JSON は変わりません。DSH の Web 画面では[言語を別に設定します](RDSH-SETTINGS.md)。
+`rdsh` の表示を日本語にするには `rdsh settings set general.language ja` を実行します。
+英語なら `ja` を `en`、簡体字中国語なら `zh-CN`、自動選択なら `auto` に置き換えてください。
+この設定でモデルの応答、ファイル名、API の JSON は変わりません。
+DSH の Web 画面には[専用の言語設定](RDSH-SETTINGS.md)があります。
 
-[Web 検索](WEB-SEARCH.md)は既定で有効です。ローカルの状態画面を開くには、
-設定画面の Extras で `serve` を有効にします。
+## 3. 目的別のコマンド
 
-## 3. 目的に合う入口を選ぶ
-
-| 目的 | 入口 | 必要なもの |
+| やりたいこと | コマンド | 必要なもの |
 | --- | --- | --- |
-| DSH のツールを使って会話する | `rdsh tui` / `rdsh --profile web` | DSH とモデルへの接続 |
-| 内蔵エージェントと会話する | `rdsh native-tui --workspace .` / `rdsh native-web --workspace .` | [対応するモデルへの接続](NATIVE-SUBSCRIPTION-ROUTES.md) |
-| トークン推定・検索・圧縮 | `rdsh tokens` / `search` / `prune` | rdshバイナリ |
-| 手元の状態確認 | `rdsh serve --port 0` | Extrasでの `serve` の有効化 |
-| プロジェクト指標・人への質問と回答 | `node dashboard/cli.mjs project --project <path> --no-tailscale --open` | Node.js 22+、dashboard依存関係の導入 |
-| Windows/WSL上の本家Web画面の中継 | `rdsh-dashboard harness` | 対応するWindows/WSL環境 |
-| デスクトップアプリの確認とプラグイン組み込み | `rdsh desktop status` / `rdsh desktop install --plugins-dir <rustdsh>` | 本家デスクトップアプリ（初回起動でプロファイル作成済み）、macOSまたはWindows |
+| DSH のツールで作業する | 端末は `rdsh tui`、ブラウザは `rdsh --profile web` | DSH とモデルへの接続 |
+| 内蔵エージェントで作業する | 端末は `rdsh native-tui --workspace .`、ブラウザは `rdsh native-web --workspace .` | [対応するモデルへの接続](NATIVE-SUBSCRIPTION-ROUTES.md) |
+| トークン数を見積もる | `rdsh tokens README.md` | `rdsh` と対象ファイル |
+| ファイル内の文字列を検索する | `rdsh search TODO --dir .` | `rdsh` |
+| 文章を指定のトークン数に収める | `rdsh prune` | `rdsh` |
+| この PC の状態を確認する | `rdsh serve --port 0` | 設定画面の Extras で `serve` を有効にする |
+| プロジェクトの進捗を確認し、質問に答える | `node dashboard/cli.mjs project --project <path> --no-tailscale --open` | Node.js 22 以上とダッシュボードの依存パッケージ |
+| Windows や WSL で DSH の Web 画面を中継する | `rdsh-dashboard harness` | 対応する Windows 環境または WSL |
+| DSH Desktop の状態を確認し、プラグインを追加する | `rdsh desktop status`、`rdsh desktop install --plugins-dir <rustdsh>` | macOS または Windows で DSH Desktop を一度起動しておく |
 
-`rdsh tui` は DSH の `tui` プロファイルを優先し、なければ[内蔵の端末画面](DSH-TUI-BACKEND.md)で
-DSH の `web` プロファイルを使います。`rdsh --profile tui` と明示した場合は、
-[`tui` プロファイル](TUI-SETUP.md)が必要です。
+`rdsh tui` は DSH の `tui` プロファイルがなくても、`web` プロファイルで[内蔵の端末画面](DSH-TUI-BACKEND.md)を開きます。
+`rdsh --profile tui` と指定して起動するには、あらかじめ [`tui` プロファイル](TUI-SETUP.md)を作成してください。
 
-[DSH Desktop](DESKTOP-INTEGRATION.md) は専用のプロファイル（`$DSH_HOME/profiles/desktop`）を使います。
-アプリを終了してからプラグインを追加し、完了後に開き直してください。
+[DSH Desktop](DESKTOP-INTEGRATION.md) のプロファイルは `$DSH_HOME/profiles/desktop` にあります。
+プラグインを追加するときは先にアプリを終了し、追加後に開き直してください。
 
-既定のポートは `rdsh serve` が 38080、DSH の Web 画面が 3080 です。
-`rdsh serve` の URL には起動ごとに変わる鍵が含まれるので、公開しないでください。
-スマートフォンから接続するには、[ダッシュボードの設定手順](../dashboard/README.md#qr-access)に沿って Tailscale を設定します。
+[Web 検索](WEB-SEARCH.md)は既定で有効です。
+状態画面の `rdsh serve` は通常ポート 38080、DSH の Web 画面は 3080 で開きます。
+`--port 0` を指定すると空いているポートを選びます。
+`rdsh serve` が表示する URL には起動ごとに変わる鍵が含まれるので、公開しないでください。
+
+スマートフォンからプロジェクトに接続するには、[ダッシュボードの設定手順](../dashboard/README.md#qr-access)に沿って Tailscale を設定します。
 
 ## 4. 設定が読めないとき
 
-通常のコマンドは破損した `rdsh.json` を読み飛ばさずに停止します。設定画面でも
-正常な既定値としては表示されず、読み込みエラーを返します。
-元のファイルを退避して確認し、設定をすべて既定値へ戻すと決めた場合のみ実行してください。
+`$DSH_HOME/rdsh.json` が壊れていると、通常のコマンドは停止し、設定画面にも読み込みエラーが表示されます。
+まず元のファイルを別の場所にコピーしてください。設定を残したい場合は、エラーに該当する箇所を直してから `rdsh settings show --json` で読み込めるか確認します。
+
+**`rdsh settings init --force` は既存の設定を上書きします。**
+通常の `settings init` なら既存のファイルを残します。すべての設定を初期値に戻すと決めた場合に限り、次のコマンドを実行してください。
 
 ```sh
 rdsh settings init --force
 rdsh settings show --json
 ```
 
-復旧後は、denyルール、Extras、独自の設定を再確認してください。`--force` は既存の設定を
-置き換えます。既存の設定を保持する通常の `settings init` とは異なります。
+初期化したら、保存したコピーと見比べて、必要な拒否ルール（`deny`）、Extras、独自の設定を戻してください。
 
-## 動線の図
+## インストールから復旧までの流れ
 
-![導入・設定・利用・復旧の動線](diagrams/user-flow.svg)
+![インストール後の確認、モデルの接続、設定を読み込めないときの復旧手順](diagrams/user-flow.svg)
 
 [図の編集用ファイル](diagrams/user-flow.mmd)
 
-## 検証されている範囲
+## テストで確認した範囲
 
 CLI、ローカル HTTP、設定画面、状態画面のテスト結果は[検証記録](evidence/e2e-20261008.md)にまとめています。
 
-同梱の [`rdsh-mobile-ui`](../plugins/rdsh-mobile-ui/README.md) は、Smart-DSH のモバイル表示（MIT ライセンス）をもとに、狭い画面でチャットと入力欄を全幅に広げます。
+同梱の [`rdsh-mobile-ui`](../plugins/rdsh-mobile-ui/README.md) は、Smart-DSH のモバイル表示（MIT ライセンス）をもとにしています。
+画面の幅が狭いときは、チャットと入力欄を画面いっぱいに広げます。
 スマートフォン実機での操作、Tailscale 経由の接続、モデルの応答、Desktop 全体の動作は別途確認が必要です。
