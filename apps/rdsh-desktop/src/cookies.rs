@@ -8,7 +8,7 @@
 
 use std::path::PathBuf;
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sha2::{Digest, Sha256};
 
 const COOKIE_PREFIX: &str = "dsh-auth-";
@@ -137,7 +137,10 @@ fn base64url_decode(text: &str) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{base64url, base64url_decode, cookie_for, parse_secret};
+    use legacy_hmac::{Hmac as LegacyHmac, Mac as LegacyMac};
+    use legacy_sha2::Sha256 as LegacySha256;
+
+    use super::{base64url, base64url_decode, cookie_for, parse_secret, sign};
 
     #[test]
     fn base64url_round_trips() {
@@ -154,6 +157,17 @@ mod tests {
             assert_eq!(base64url_decode(&encoded).as_deref(), Some(case));
         }
         assert_eq!(base64url(b"foo"), "Zm9v");
+    }
+
+    #[test]
+    fn cookie_signature_matches_the_previous_dependencies() {
+        let mut secret = [0u8; 32];
+        getrandom::fill(&mut secret).expect("generate a test-only HMAC key");
+        let body = base64url(b"cookie-signature-compatibility");
+        let mut previous = LegacyHmac::<LegacySha256>::new_from_slice(&secret).unwrap();
+        previous.update(body.as_bytes());
+        let expected = base64url(&previous.finalize().into_bytes());
+        assert_eq!(sign(&secret, &body), expected);
     }
 
     #[test]
