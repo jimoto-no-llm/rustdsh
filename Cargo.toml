@@ -3,11 +3,11 @@ name = "rdsh"
 version = "0.17.0"
 edition = "2021"
 rust-version = "1.85"
-description = "Rust micro-orchestrator for local LLM agents: process isolation, session management and native tooling with a swappable harness adapter (bundled: DeepSeek Harness)"
+description = "Rust CLI for AI agents in the terminal or browser, with DeepSeek Harness profile and plugin support"
 license = "MIT"
 repository = "https://github.com/jimoto-no-llm/rustdsh"
 readme = "README.md"
-keywords = ["llm", "agents", "micro-orchestrator", "process-isolation", "cli"]
+keywords = ["llm", "agents", "deepseek", "plugins", "cli"]
 categories = ["command-line-utilities", "development-tools"]
 documentation = "https://docs.rs/rdsh"
 

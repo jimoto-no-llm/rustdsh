@@ -35,11 +35,9 @@ license: MIT
 section: utils
 priority: optional
 description: |
-  Fast, safe launcher for DeepSeek Harness (dsh).
-  A Rust port/shim for dsh: fast launcher, token saver and zero behavior
-  breakage via passthrough. Tokens, code search, session listing and
-  diagnostics run natively in Rust; every other command goes to the upstream
-  dsh unchanged.
+  Rust CLI for AI agents in the terminal or browser.
+  Connect cloud or local models and manage DeepSeek Harness profiles and
+  plugins. The built-in Rust agent can also run without DeepSeek Harness.
 
 contents:
   - src: ${RDSH_BINARY}
