@@ -3,7 +3,7 @@ name = "rdsh-desktop"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
-description = "Native Rust GPUI desktop client for DeepSeek Harness (dsh), without Electron or Node.js"
+description = "Native (GPUI) desktop shell for rdsh: dashboard design, rdsh-speed data, no Electron or Node"
 license = "MIT"
 publish = false
 

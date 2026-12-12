@@ -2,7 +2,8 @@
 
 A **profile** is a named directory under `$DSH_HOME/profiles/<name>` (such as `web`, `headless`, `acp`, or `desktop`) containing its own `package.json` plugin manifest and `cordis.patch.yml` configuration. A **plugin** is a JavaScript package attached to a profile to add agent tools, UI views, model adapters, or lifecycle hooks to `dsh` (the `@deepseek-ai/dsh` Node.js CLI).
 
-All plugin tiers and package specs described here come from [src/plugin_catalog.json](../src/plugin_catalog.json), [plugins/install.sh](../plugins/install.sh), [plugins/install-skills.sh](../plugins/install-skills.sh), and [src/rdsh_config.rs](../src/rdsh_config.rs).
+See [recommended plugin sets](../plugins/recommended.md) for installation choices and [settings](RDSH-SETTINGS.md) for persistent preferences.
+The package and feature lists come from [src/plugin_catalog.json](../src/plugin_catalog.json), [plugins/install.sh](../plugins/install.sh), [plugins/install-skills.sh](../plugins/install-skills.sh), and [src/rdsh_config.rs](../src/rdsh_config.rs).
 
 ## Installing and updating plugins
 
@@ -239,7 +240,7 @@ Feature flags are persisted in `$DSH_HOME/rdsh.json` under `"features"` and togg
 | budget_guard | on | Budget guard hook in the DSH plugin |
 | answer_guard | on | Ask the model once more when a turn ends with reasoning only |
 | feedback | off | DSH Like/Dislike and `/feedback` surface (default off, installs `rdsh-no-feedback`) |
-| agent_tool_sandbox | off | Register the kernel-isolated `rdsh_inspect` tool confined to `--share-file` files (no network, no host writes) |
+| agent_tool_sandbox | off | Confine `rdsh_inspect` to explicitly shared files without network access or host writes. [Other DSH tools retain their permissions](../SECURITY.md) |
 | release_probe | off | Run the release qualification probe when its environment is set |
 | setup_web | on | `rdsh setup --web` local setup page |
 | sessions_token_cache | on | Cache decompressed session token sizes |

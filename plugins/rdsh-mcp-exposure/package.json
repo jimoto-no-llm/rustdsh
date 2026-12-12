@@ -2,7 +2,7 @@
   "name": "rdsh-mcp-exposure",
   "version": "0.1.0",
   "private": true,
-  "description": "Filter MCP tool visibility (direct, deferred, hidden) for the DSH MCP client",
+  "description": "Optional scoped exposure and branch-local discovery for the original DSH MCP client",
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -15,6 +15,7 @@
     "compatibility.js",
     "discovery.js",
     "tools.js",
+    "README.md",
     "cordis.patch.yml"
   ],
   "scripts": {

@@ -6,7 +6,7 @@ commit `86c34f43` (2026-10-09), written by
 [hikarioyama](https://github.com/hikarioyama):
 
 - Upstream: <https://github.com/hikarioyama/Smart-DSH>
-- License: MIT, declared in that project's package manifests (the upstream repo ships no root
+- License: MIT, declared in that project's package manifests (it ships no root
   LICENSE file)
 
 Only the responsive layout is taken. Smart-DSH's Web Push notifications,

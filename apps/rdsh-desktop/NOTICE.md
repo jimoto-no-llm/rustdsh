@@ -7,7 +7,7 @@ experience. It derives from, and stays compatible with, this upstream project:
 - Pinned revision: d743267388641bc76f17c45ce8b4c231aed1d32c
   (recorded in rustdsh desktop/upstream.lock.json, harness 0.2.1-alpha.2)
 - Compatible released harness builds: 0.2.0-rc.2, 0.2.1-alpha.2 and
-  0.2.1-rc.2 (verified with the session list, model catalog, event streams,
+  0.2.1-rc.2 (verified with the session list, model catalog, live streams,
   prompt streaming and the cookie attach path)
 - Reference modules: apps/desktop (Electron shell), apps/web (web UI),
   packages/client/ui-theme (design tokens), packages/api (client protocol)
@@ -15,9 +15,9 @@ experience. It derives from, and stays compatible with, this upstream project:
 ## What is derived
 
 - Design values: colors, typography scale, radii, layout constants and the
-  structure of the main conversation screen (in src/theme.rs and src/app.rs).
-- Client protocol: HTTP/WebSocket endpoints, request envelopes and the event
-  stream semantics (in src/http.rs, src/api.rs, src/mux.rs, src/live.rs).
+  structure of the main conversation screen (see src/theme.rs and src/app.rs).
+- Client protocol: HTTP/WebSocket endpoints, request envelopes and the live
+  stream semantics (see src/http.rs, src/api.rs, src/mux.rs, src/live.rs).
 
 No upstream source file is copied verbatim. The Rust sources are an independent
 implementation written against the observed protocol and theme values.

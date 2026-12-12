@@ -11,8 +11,8 @@ This package is vendored from **dsh-intelligent-ui**, written by
 
 - `package.json` name: `@local/dsh-intelligent-ui` -> `dsh-intelligent-ui`, and the
   module id in `index.js`, `client.js`, `cordis.patch.yml` and `test/smoke.mjs`
-  follows that name. The dependency key therefore stays `dsh-intelligent-ui`, which is the
-  key an earlier `github:cwd514/dsh-intelligent-ui` install recorded, so the installer
+  follows it. The dependency key therefore stays `dsh-intelligent-ui`, which is the
+  key an earlier `github:cwd514/dsh-intelligent-ui` install recorded: upgrading
   replaces the GitHub spec with this bundled copy instead of adding a second plugin.
 - `package.json` marked private, `files` trimmed to the runtime set, and
   `scripts` reduced to `check` and `test`.

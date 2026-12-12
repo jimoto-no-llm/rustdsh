@@ -44,7 +44,7 @@ fn parse_positive_finite(value: &str) -> Result<f64, String> {
 #[command(
     name = "rdsh",
     version,
-    about = "Rust wrapper for DeepSeek Harness (dsh) with built-in Rust UIs and passthrough",
+    about = "Rust fast launcher for dsh (safe: native fast-paths + passthrough)",
     after_help = "USAGE:\n  rdsh [profile] [--profile <name>] [--patch <yml>...] [app-args...]\n  rdsh <native-subcommand> ...   (swarm|cloud|adapter-catalog|tokens|prune|search|search-web|rustxng|compact|compaction|doctor|bench|serve|native-web|native-tui|sessions|profiles|skills|logs|guard|compute|desktop|plugins|auth|setup|context|deps|settings|features|subagents|provider|task-outcomes|budget-admission|cost-ledger|models|files|question-contracts|answer-applications|instruction-queue|update|worker-scope|dump-config|boot|serial-proxy)\n\nEXAMPLES:\n  rdsh tui                        boot tui profile (slim env ON, delegates to dsh)\n  rdsh --profile web --patch x.yml boot web with overlay\n  rdsh dump-config --profile tui  delegate exact dump to dsh\n  rdsh tokens ./AGENTS.md         estimate input tokens natively\n  rdsh auth --import --provider openai-codex   import only the selected provider\n  rdsh setup                      first-run connect: import, login flow, next steps\n  rdsh provider add hai --model deepseek-v4-flash   register HAI as a dsh route\n  rdsh provider add sarashina    register Sarashina (SARASHINA_API_KEY; mini and nano built in)\n  rdsh provider add local-openai --base-url http://host:8080/v1 --discover --no-key\n  rdsh provider list              presets and per-profile route/key status
   rdsh provider detect            credentials and local servers on this machine
   rdsh provider import --dry-run  what detection would write into the profile\n  rdsh search hello --dir .       fast file search without Node\n  rdsh search-web \"rust async\"      web search via SearXNG (no API key)\n  rdsh models                     list the models a profile is missing or names stale\n  rdsh models sync                add them and refresh stale names\n  rdsh desktop status             detect the Desktop (Electron) app and its reserved profile\n  rdsh desktop install            attach the bundled rdsh plugins to that profile\n  rdsh plugins status             what a profile still misses (essential tier, read-only)\n  rdsh plugins install --profile web   attach the essential plugins after an upgrade\n  rdsh --passthrough tui          no slim env; only rdsh_inspect stays isolated\n  rdsh --dry-run tui -- --resume abc   show what would exec"
@@ -1277,8 +1277,8 @@ fn localized_command_about(name: &str, locale: locale::Locale) -> Option<&'stati
         ),
         "apply" => ("应用已审核的资源计划", "確認済みの資源計画を適用"),
         "rdsh" => (
-            "DeepSeek Harness（dsh）的 Rust 封装工具，提供内置 Rust 界面与透传",
-            "DeepSeek Harness（dsh）向けの Rust ラッパー、組み込み Rust UI と透過実行を提供",
+            "dsh 的 Rust 快速启动器（安全：原生快速路径与透传）",
+            "dsh のRust高速ランチャー（安全: ネイティブ高速パスと透過実行）",
         ),
         "adapter-catalog" => (
             "以 JSON 输出仪表板 CLI 适配器的固定目录",

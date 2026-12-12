@@ -9,9 +9,9 @@ PackageName: rdsh
 PackageUrl: https://github.com/jimoto-no-llm/rustdsh
 License: MIT
 LicenseUrl: https://github.com/jimoto-no-llm/rustdsh/blob/main/LICENSE
-ShortDescription: Rust wrapper for DeepSeek Harness (dsh)
+ShortDescription: Fast, safe Rust launcher for DeepSeek Harness (dsh)
 Description: |-
-  rdsh is a Rust wrapper for DeepSeek Harness (dsh). It provides runtime setup, plugin and desktop management, built-in Rust terminal and browser UIs, local diagnostics and search commands, and passthrough delegation to dsh.
+  rdsh is a Rust launcher for DeepSeek Harness (dsh). It speeds up the commands used most often (token counting, search, session management and diagnostics) and delegates conversations and model runs to the original dsh.
 Moniker: rdsh
 Tags:
   - cli

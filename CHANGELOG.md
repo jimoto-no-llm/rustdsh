@@ -14,7 +14,7 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
   初期セットアップの自動導入も `0.2.2-rc.5` に移しました。
   上流の変更は `docs/upgrade-guide` と manifest だけで、`lib/` の入口ファイルは
   rc.2 から byte-identical です。監査内容と未検証範囲は
-  `docs/evidence/dsh-rc5/README.md` にまとめています。
+  [rc.5の記録](docs/evidence/dsh-rc5/README.md) にまとめています。
 - DSH `0.2.2-rc.5` と `@earendil-works/pi-ai` `1.6.0` の移行対象を拡張し、
   Dashboard の `plan-native` 監査面と予算制御面、`rdsh-budget-guard`、
   `rdsh-mcp-oauth`、`rdsh-ptc-catalog`、`rdsh-session-cleanup`、および
@@ -122,7 +122,7 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
 - 初回セットアップから実行環境とローカルモデルを自動導入できるようにしました。
   pnpm を先に用意する必要がなくなり、既存のクラウド接続からのモデル選択、
   ChatGPT ログインツールの準備、進行状況・中止・再試行も画面で扱えます。
-  詳細は [README.md](README.md#installation) を参照してください。
+  詳細は [自動準備](docs/AUTO-PROVISION.md) を参照してください。
 
 ## [0.15.1] - 2026-11-04
 
@@ -164,7 +164,7 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
 - 初回セットアップから実行環境とローカルモデルを自動導入できるようにしました。
   pnpm を先に用意する必要がなくなり、既存のクラウド接続からのモデル選択、
   ChatGPT ログインツールの準備、進行状況・中止・再試行も画面で扱えます。
-  詳細は [README.md](README.md#installation) を参照してください。
+  詳細は [自動準備](docs/AUTO-PROVISION.md) を参照してください。
 
 ## [0.15.0] - 2026-10-31
 
@@ -179,7 +179,7 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
   検索できるようになり、rustxng が届かないときは今までどおり dsh 既定の
   `deepseek-official` のままです。`rdsh features off web_search_bridge` と
   `RDSH_WEB_SEARCH_BRIDGE=0` で停止します。
-  See `rdsh search-web --help`.
+  See [docs/WEB-SEARCH.md](docs/WEB-SEARCH.md).
 - rustxng サイドカーの更新を Web UI バナーでも扱うようにしました。チェック・更新の
   成功時に `~/.local/share/rdsh/update-state.json` へ `kind: rustxng` の記録を書き、
   `rdsh-update-banner` バナーが「rustxng sidecar update」カードを出します。カードの
@@ -950,8 +950,8 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
   step, for instance) reaches every machine instead of waiting for a manual
   update. `RDSH_SYNC_SELF_UPDATE=0` turns the step off, a copy inside a git
   checkout is never touched, and an origin that is unreachable or returns
-  something other than a shell script keeps the current copy, see
-  `rdsh update auto --help` (#697).
+  something other than a shell script keeps the current copy; see
+  [docs/AUTO-UPDATE.md](docs/AUTO-UPDATE.md) (#697).
 
 - `release-digests.tsv` and `release-digests-windows.tsv` pin the published
   v0.5.1 archives and move the `latest` row to v0.5.1, so `install.sh
@@ -966,8 +966,8 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
   ends with `rdsh models sync --auto`, which appends the models a provider
   advertises that the profiles lack and reports a catalog it could not reach
   without failing the run. `rdsh features off models_sync` (the default is on)
-  or `RDSH_MODELS_SYNC=0` for one run turns the step off, see
-  `rdsh update auto --help` (#692).
+  or `RDSH_MODELS_SYNC=0` for one run turns the step off; see
+  [docs/AUTO-UPDATE.md](docs/AUTO-UPDATE.md) (#692).
 
 ### Fixed
 
@@ -1022,8 +1022,8 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
 - `rdsh models` prints the provider model catalog and `rdsh models sync`
   refreshes it from each provider's own published catalog, so a new model
   becomes selectable without editing `rdsh.json` by hand. The command landed
-  after v0.4.0 (#641) and therefore ships in the next release, see
-  `rdsh provider --help`.
+  after v0.4.0 (#641) and therefore ships in the next release; see
+  [docs/MODEL-ROUTING.md](docs/MODEL-ROUTING.md).
 
 - `plugins/rdsh-answer-guard` recovers a turn whose reply was emitted only into
   the reasoning channel: DSH closes such a turn as `completed` (its
@@ -1033,7 +1033,7 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
   one notice asking the model to restate the answer as text — once per turn,
   never on an aborted turn, and never when a tool result is still owed. It is
   installed by `./plugins/install.sh` and `rdsh features off answer_guard`
-  disables it. See [docs/plugins.md](docs/plugins.md).
+  disables it. See [README](plugins/rdsh-answer-guard/README.md).
 
 - rdsh-owned output speaks English, Simplified Chinese and Japanese across the
   CLI, the Web UI, the bundled settings plugin and the standalone dashboard:
@@ -1117,7 +1117,7 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
   phone. The rules are adapted from Smart-DSH
   (<https://github.com/hikarioyama/Smart-DSH>, MIT) and ship only that responsive
   layout — not Smart-DSH's notifications, Esc handling or task hub. See
-  [docs/plugins.md](docs/plugins.md).
+  [README](plugins/rdsh-mobile-ui/README.md).
 - `rdsh provider add hai|sarashina|local-openai` writes an OpenAI-compatible route into a
   profile's `llm-pi-ai` providers (models from `--model`, opencode's
   `provider.<id>` or `GET /models`), keeping every other byte of
@@ -1530,9 +1530,9 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
 - Floating setup UI, dsh-default detection, SearXNG search.
 - Installers: install.sh (Linux/macOS/WSL), install.ps1 (Windows).
 
-[0.3.1]: https://github.com/jimoto-no-llm/rustdsh/releases/tag/v0.3.1
-[0.3.0]: https://github.com/jimoto-no-llm/rustdsh/releases/tag/v0.3.0
-[0.2.0]: https://github.com/jimoto-no-llm/rustdsh/releases/tag/v0.2.0
+[0.3.1]: docs/releases/v0.3.1.md
+[0.3.0]: docs/releases/v0.3.0.md
+[0.2.0]: docs/releases/v0.2.0.md
 [0.1.5]: https://github.com/jimoto-no-llm/rustdsh/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/jimoto-no-llm/rustdsh/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/jimoto-no-llm/rustdsh/compare/v0.1.2...v0.1.3

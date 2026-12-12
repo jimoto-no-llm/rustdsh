@@ -5,7 +5,7 @@ vendored from the repository below:
 
 - Upstream: <https://github.com/kuraneko1/dsh-mobile-maxxing>
 - Upstream commit: `4c7c1d675cdf7e7e084ab77fb580d43ceb999162` (2026-11-06), version 1.0.4
-  (upstream has not tagged or released v1.0.4 yet, and the copy uses the `release: v1.0.4` commit on `main`)
+  (upstream has not tagged or released v1.0.4 yet; this is the `release: v1.0.4` commit on `main`)
 - License: MIT, Copyright (c) 2026 kuraneko1
 
 ## What ships

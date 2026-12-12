@@ -3,7 +3,7 @@
   "name": "dsh-locale-ja",
   "version": "0.1.2",
   "private": true,
-  "description": "Japanese locale package for DSH versions without built-in ja translations",
+  "description": "Optional Japanese locale package for DSH: the sole ja language and namespace owner on DSH versions that do not ship ja themselves, released only when every key has a reviewed Japanese entry and no value falls back to English.",
   "license": "MIT",
   "nodeEngine": ">=22",
   "clientLocalePeer": "0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.2-alpha.2",

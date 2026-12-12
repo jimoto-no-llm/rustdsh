@@ -1,20 +1,20 @@
 # Desktop / mobile boundary (#44) and right-panel layering (#46)
 
 The boundary is the **device mode**, not the window width. A host bootstrap
-classifies the device once and sets `globalThis.__RDSH_DEVICE_MODE__` for every
+classifies the device once and writes `globalThis.__RDSH_DEVICE_MODE__` for every
 mode plus, in mobile mode only, `html[data-rdsh-device-mode]` (a desktop document
 carries no marker). The client resolves
-the mode in this order: a recognized `__RDSH_DEVICE_MODE__`, then a recognized
-`data-rdsh-device-mode` attribute, then `"desktop"` (fail closed), and never
-re-classifies. Phones and tablets get the mobile surface at any width, while ordinary
+the mode in this order: a valid `__RDSH_DEVICE_MODE__`, then a valid
+`data-rdsh-device-mode` attribute, then `"desktop"` (fail closed); it never
+re-classifies. Phones and tablets get the mobile surface at any width; ordinary
 PCs, Windows touch laptops and narrow desktop windows stay desktop. Resizing
 never changes the mode. Width is geometry only (the Settings readout and
-genuinely responsive sizing). That rule supersedes the original #44
+genuinely responsive sizing). This deliberately supersedes the original #44
 width-only specification per direct user request.
 
 ## Stylesheets
 
-The layout uses two constants in `client.js`:
+`client.js` builds the layout from two constants:
 
 | Constant | Contents |
 | --- | --- |
@@ -23,8 +23,8 @@ The layout uses two constants in `client.js`:
 
 There is **no `@media (max-width: 767px)` wrapper**. The mobile half is a
 separate `<style data-rdsh-mux-style="phone">` appended only when the
-bootstrapped mode is `"mobile"`. Desktop sessions omit it and resizes leave it
-unchanged. Sizing-only breakpoints may still live inside `CSS_PHONE`
+bootstrapped mode is `"mobile"`; a desktop never receives it and a resize never
+adds or removes it. Sizing-only breakpoints may still live inside `CSS_PHONE`
 (the 768px tablet dock tier and the 380px composer compression are the two today).
 The tablet tier still only exists when the device mode is `"mobile"`; it does not
 re-introduce a width mode switch. The PWA install/toast
@@ -35,7 +35,7 @@ fail if a width feature query or the old wrapper comes back.
 ## Decoration inventory
 
 Each function is called from `decorateFast()` / `decorateSlow()` unless noted.
-"Mobile only" means the helper returns without decorating (and clears any prior decoration) in desktop
+"Mobile only" means it returns early (and clears a previous pass) in desktop
 mode. The mode never changes during a page, so the cleanup path is dispose
 (plus the defensive desktop-boot sweep).
 
@@ -45,7 +45,7 @@ mode. The mode never changes during a page, so the cleanup path is dispose
 | `decorateFast` header/crumbs/conversation | `data-rdsh-header`, `-crumbs`, `-conversation` | mobile mode only | attributes removed |
 | `decorateFast` `data-rdsh-anim` | animation choice | mobile mode only | attribute removed |
 | `decorateFast` `data-rdsh-hide-settings` | hidden-control switch | mobile mode only (`onPhone && !hideDisabled`) | attribute removed |
-| `decorateSessionRows` | row/status/title/running/ring/open/minor hooks **and** the session/folder colour frames | mobile mode only | `clearSessionRowHooks()` removes all, including both frame variables, and `clearFolderMenu()` clears the claimed workspace-menu row |
+| `decorateSessionRows` | row/status/title/running/ring/open/minor hooks **and** the session/folder colour frames | mobile mode only | `clearSessionRowHooks()` removes all, including both frame variables, and `clearFolderMenu()` drops the claimed workspace-menu row |
 | `decorateEditCards` | edit card/header/row | mobile mode only | attributes removed before the scan |
 | `decorateTranscript` | transcript column hooks | mobile mode only | attributes removed |
 | `decorateUserBubbles` | user stack/bubble | mobile mode only | attributes removed |
@@ -68,30 +68,30 @@ mode. The mode never changes during a page, so the cleanup path is dispose
 | `decorateComposer` | `+` label, model button, composer root/dock | mobile mode only | `clearComposerHooks()` restores only the label this module wrote |
 | `decorateSidebarSettingsRow` | injected Settings row, `data-rdsh-more-row` | `phone()` | nodes/attributes removed |
 | `decorateSidebarToggle` | drawer toggle hook | mobile mode only | attribute removed |
-| `decorateRouteHeading` | routing heading inset | mobile mode only | attribute cleared |
+| `decorateRouteHeading` | route heading inset | mobile mode only | attribute cleared |
 | `markScrollers` | scroll hooks | mobile mode only | attribute removed |
 | `installDrawer` | FAB + backdrop nodes | mobile mode only (boot) | nodes removed by `removeDrawerNodes()` |
-| `enforceNoZoomViewport` | viewport `content` | mobile mode only | original value restored (an absent `content` attribute is restored as absent, and a meta this module created is removed) |
-| `applyDeviceTheme` | per-device palette/`theme-color`/`data-rdsh-device-theme` | mobile mode only | `releaseDeviceTheme()` restores the captured baseline and never modifies the shared theme |
+| `enforceNoZoomViewport` | viewport `content` | mobile mode only | original value restored (a missing `content` attribute is restored as missing; a meta this module created is removed) |
+| `applyDeviceTheme` | per-device palette/`theme-color`/`data-rdsh-device-theme` | mobile mode only | `releaseDeviceTheme()` restores the captured baseline; never writes the shared theme |
 | `measureSafeArea` | `data-rdsh-safe-*`, `data-rdsh-native-gap`, `--rdsh-safe-*`, `--rdsh-native-gap-px` | mobile mode only | `releaseSafeArea()` |
 
 `clearPhoneHooks()` is the single transition/dispose path: it closes menus and
 popovers, cancels listeners/observers, removes generated nodes, strips every
 attribute in `PHONE_HOOKS`, restores inline styles and the viewport, then
 releases the device palette and safe-area writes. `decorate()` also fails safe:
-a MutationObserver run on a wide window only clears, never tags.
+a MutationObserver pass on a wide window only clears, never tags.
 
 Queued work cannot undo that cleanup: the boot effect owns a `live` flag, so a
-decorate frame requested before dispose is a no-op, the theme effect keeps its
-own `active` flag for its rAF and `theme/change` microtask, and
+decorate frame requested before dispose is a no-op; the theme effect keeps its
+own `active` flag for its rAF and `theme/change` microtask; and
 `releaseDeviceTheme()` bumps `deviceThemeCheck` so a queued verification frame
-cannot reapply the palette. `boundary-issues.test.mjs` disposes with those frames
+cannot retry the palette. `boundary-issues.test.mjs` disposes with those frames
 still queued, flushes them, and asserts the viewport, palette, animation and
 drawer state stay released.
 
 ## Desktop is a hard no-op
 
-The `client.js` module resolves the mode before it builds anything and returns
+`client.js` resolves the mode before it builds anything and returns
 `{ apply() {} }` for a desktop. A PC therefore gets **no part of this package**:
 no PWA shell (no manifest handling, no service worker registration),
 no Settings cards or tabs, no terminal touch bridge, and no
@@ -112,9 +112,9 @@ basic UI readouts, screen-size metrics and scroll diagnostics (including their
 recording listener) are removed. Standard control hiding remains; old browser
 hide overrides are ignored without deleting storage.
 
-Device-local additions are in the same section: font sizes (text/code/terminal), UI
-language from the registered catalog (`ja` only when the separate
-`dsh-locale-ja` package owns `ja`), and a default permission preset. Storage keys are
+Device-local additions live in the same section: font sizes (text/code/terminal), UI
+language from the registered catalog (`ja` only when the separate optional
+`dsh-locale-ja` package owns it), and a default permission preset. Storage keys are
 `rdsh-mobile-ux:local-permission` and `rdsh-mobile-ux:local-display`; no Host writer is
 called. The permission preset is applied through the opened session's own `/permission`
 command, using the public `uiWorkspace.openWorkspaceSession(beforeOpen)` contract plus
@@ -131,6 +131,6 @@ does not jump. The panel's positioned column and the upstream
 `[data-sidebar-right-panel]` root are raised with `z-index: 60`; the tagged
 layer gets `isolation: isolate` **without** overriding upstream's `position:
 absolute`. Verified in `boundary-issues.test.mjs` (source contract) and with a
-Chrome/CDP fixture: 10 open/close frames keep one header rect,
-`elementFromPoint` hits the panel, and a desktop boot never loads the mobile
+real Chrome/CDP fixture: 10 open/close frames keep one header rect,
+`elementFromPoint` hits the panel, and a desktop boot never receives the mobile
 sheet.

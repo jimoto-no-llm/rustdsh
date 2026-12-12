@@ -1,10 +1,10 @@
 # Desktop apps and Electron integration
 
-This repository contains two desktop surfaces and an Electron integration layer:
+Choose the component that matches your task.
 
-1. **`apps/rdsh-desktop/`**: a standalone Rust GPUI (`0.2.2`) desktop client (`rdsh-desktop`) connecting to an existing `dsh` host without Electron or Node.js.
-2. **`rdsh desktop`**: CLI commands in `rdsh` for managing plugins on the official Electron DeepSeek Harness Desktop `desktop` profile and running the native Web UI systemd user service.
-3. **`desktop/`**: Node.js scripts that prepare, build, smoke-test, and archive an unsigned fork of the official Electron desktop app pinned in [desktop/upstream.lock.json](../desktop/upstream.lock.json).
+1. Build the [native Rust client](../apps/rdsh-desktop/README.md) to connect to a DSH host.
+2. Use [DSH Desktop integration](DESKTOP-INTEGRATION.md) to add plugins to the official Electron app.
+3. Follow the [Electron build guide](../desktop/README.md) to package an unsigned fork.
 
 ## Native GPUI desktop app (`apps/rdsh-desktop/`)
 
@@ -12,7 +12,7 @@ This repository contains two desktop surfaces and an Electron integration layer:
 
 ### Building and running
 
-Inside `apps/rdsh-desktop/`, launch the window client:
+From the repository root, start the window client.
 
 ```sh
 cd apps/rdsh-desktop
@@ -34,7 +34,7 @@ On Linux, `rdsh-desktop` requires `WAYLAND_DISPLAY` or `DISPLAY` for window mode
 
 ### Local Web UI API and systemd autostart
 
-When `--serve-web` is active, the embedded page calls authenticated loopback endpoints requiring the per-process token (`x-rdsh-token` header): `GET /api/state`, `GET /api/events` (SSE stream), and `POST` endpoints `/api/select`, `/api/send`, `/api/cancel`, `/api/model`, `/api/approve`, and `/api/answer`.
+Keep the tokenized URL private. The embedded page sends its token in the `x-rdsh-token` header to the following loopback endpoints. `GET /api/state`, `GET /api/events` (SSE stream), and `POST` endpoints `/api/select`, `/api/send`, `/api/cancel`, `/api/model`, `/api/approve`, and `/api/answer`.
 
 `rdsh` manages a systemd user service (`rdsh-webui.service`) to keep `rdsh-desktop --serve-web --port 8790` running on `127.0.0.1`:
 
@@ -91,7 +91,7 @@ rdsh desktop verify [--require <plugin>] [--json]
 
 ## Electron desktop fork build scripts (`desktop/`)
 
-The scripts under `desktop/` patch and package an unsigned Electron desktop build from [deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) pinned in [desktop/upstream.lock.json](../desktop/upstream.lock.json) (`revision` `d743267388641bc76f17c45ce8b4c231aed1d32c`, harness/SDK `0.2.1-alpha.2`). Native packaging targets `win:x64`, `mac:arm64`, and `mac:x64`.
+Run these commands from the repository root. The scripts under `desktop/` patch and package an unsigned Electron desktop build from [deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) pinned in [desktop/upstream.lock.json](../desktop/upstream.lock.json) (`revision` `d743267388641bc76f17c45ce8b4c231aed1d32c`, harness/SDK `0.2.1-alpha.2`). Native packaging targets `win:x64`, `mac:arm64`, and `mac:x64`.
 
 ```sh
 cargo build --release --locked

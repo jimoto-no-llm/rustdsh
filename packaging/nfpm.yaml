@@ -35,10 +35,11 @@ license: MIT
 section: utils
 priority: optional
 description: |
-  Rust wrapper for DeepSeek Harness (dsh).
-  Provides runtime setup, plugin and desktop management, built-in Rust
-  terminal and browser UIs, diagnostics, token counting, file search, and
-  passthrough delegation to dsh.
+  Fast, safe launcher for DeepSeek Harness (dsh).
+  A Rust port/shim for dsh: fast launcher, token saver and zero behavior
+  breakage via passthrough. Tokens, code search, session listing and
+  diagnostics run natively in Rust; every other command goes to the upstream
+  dsh unchanged.
 
 contents:
   - src: ${RDSH_BINARY}

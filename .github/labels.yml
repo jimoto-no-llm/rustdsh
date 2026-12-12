@@ -38,16 +38,16 @@
   description: Builds, tests and GitHub Actions configuration
 - name: needs-rebase
   color: e99695
-  description: Conflicts with the base branch, update the PR branch
+  description: Conflicts with the base branch; update the PR branch
 - name: P0
   color: b60205
   description: Critical security or release blocker
 - name: P1
   color: d93f0b
-  description: High priority, next milestone
+  description: High priority; next milestone
 - name: P2
   color: fbca04
-  description: Normal priority, planned improvement
+  description: Normal priority; planned improvement
 - name: P3
   color: c2e0c6
-  description: Low priority, backlog
+  description: Low priority; backlog

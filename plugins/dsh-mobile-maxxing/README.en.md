@@ -3,7 +3,7 @@
 > [日本語の README はこちら](README.md) · [简体中文](README.zh-CN.md)
 
 Make the DeepSeek Harness Web UI useful on phones and tablets without changing the stock desktop experience.
-The release contains three independent components: mobile UX and notifications, mobile Markdown tables, and an add-on Japanese locale.
+The release contains three independent components: mobile UX and notifications, mobile Markdown tables, and an optional Japanese locale.
 
 **[v1.0.4 release](https://github.com/kuraneko1/dsh-mobile-maxxing/releases/tag/v1.0.4)** · **[Japanese release notes](RELEASE-NOTES-v1.0.4.md)**
 
@@ -30,9 +30,9 @@ dsh plugin --profile web add https://github.com/kuraneko1/dsh-mobile-maxxing
 - HTTPS-only push transport with validation of every DNS answer and no redirect following
 - Per-browser theme, typography, chat, permission, and notification settings without changing shared Host settings
 - Standalone mobile Markdown table styling with a desktop no-op
-- Add-on Japanese UI covering 65 namespaces and 2915 keys with zero English fallbacks
+- Optional Japanese UI covering 65 namespaces and 2915 keys with zero English fallbacks
 
-HTTPS or localhost is required for the service worker and Web Push. Enable notifications in **Settings → Mobile** and use the test action to inspect the browser and OS configuration.
+HTTPS or localhost is required for the service worker and Web Push. Enable notifications in **Settings → Mobile** and use the test action to verify the browser and OS configuration.
 
 ## Documentation and development
 

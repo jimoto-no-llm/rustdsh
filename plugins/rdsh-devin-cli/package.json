@@ -14,6 +14,7 @@
   "files": [
     "index.mjs",
     "cordis.patch.yml",
+    "README.md",
     "LICENSE"
   ],
   "scripts": {

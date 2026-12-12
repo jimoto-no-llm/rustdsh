@@ -12,7 +12,7 @@
 
 ## 前提: 2アプリのホスト実装（重要）
 
-現行 host（rename 後）はプッシュストアを `$DSH_HOME/dsh-mobile-maxxing/push.json` に
+現行 host（rename 後）は push store を `$DSH_HOME/dsh-mobile-maxxing/push.json` に
 置きます。実旧 `DSH-PWA` host は `$DSH_HOME/rdsh-pwa/push.json` を使うため、
 **同じ `DSH_HOME` でも rename 後は同じ push.json ではありません**。危険なのは
 次の条件です。
@@ -25,10 +25,10 @@
   自動移行しません。新しい host からは見えないため、必要ならアプリで通知を
   再購読してください（手動 migration は別判断）。
 - **③ テストの前提**: `notifications-issues.test.mjs` が確認するのは現行 rename 済み
-  host 同士（同じ新ストアへの逐次書き込み）だけです。旧 host の writer や並行
+  host 同士（同じ新 store への逐次書き込み）だけです。旧 host の writer や並行
   書き込み、旧 namespace からの移行は検証していません。
 - 2つの現行 host なら同じ `DSH_HOME` で構いません。旧 host と併用する場合も、
-  ストアファイルを共有しない限りは別 namespace のままです。共有が必要になったら
+  store file を共有しない限りは別 namespace のままです。共有が必要になったら
   `DSH_HOME` を分けてください。
 - この整理は #28 の未完了事項で、Refs #28 として扱う。実機検証とは別。
 
@@ -36,7 +36,7 @@
 
 1. 旧アプリ（例: 8444）と統一版アプリ（例: 8446）を、同じ `DSH_HOME` を見る2つの
    インスタンスとして起動しておく（どちらも現行 host）。**このチェックでは新規
-   デプロイや再起動をしない**。上の①〜③を確認し、旧 writer とストアファイルを共有
+   デプロイや再起動をしない**。上の①〜③を確認し、旧 writer と store file を共有
    しない（必要なら `DSH_HOME` を分ける）。
 2. 両方をホーム画面に追加する（Safari の共有 → ホーム画面に追加）。
 3. 両方で通知を許可する（iOS はユーザー操作からしか許可ダイアログを出さない）。

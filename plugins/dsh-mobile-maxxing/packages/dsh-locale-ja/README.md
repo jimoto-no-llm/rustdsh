@@ -1,13 +1,13 @@
 # dsh-locale-ja
 
-Separate add-on Japanese locale package for DSH. It implements the final
+Separate, optional Japanese locale package for DSH. It implements the final
 ownership and packaging migration of
 [#80](https://github.com/kuraneko1/dsh-mobile-maxxing/issues/80).
 
 **On DSH 0.2.1-rc.2 / rc.3 this package is the only owner of `ja`.** The mobile package no longer
-registers a language or injects a locale pack, because its `COPY.ja` is only its own
-UI copy. This package is neither installed nor enabled by the mobile tarball, is
-not added to a profile automatically, and never modifies the shared display
+registers a language or injects a locale pack; its `COPY.ja` is only its own
+UI copy. This package is not installed or enabled by the mobile tarball, is
+not added to a profile automatically, and never writes the shared display
 language: the phone picker only projects the catalog for this device.
 
 **DSH 0.2.2-alpha.2 ships `ja` itself.** The peer range is
@@ -34,14 +34,14 @@ describe the earlier rc.2 snapshot unless otherwise stated.
 - **2832 further Japanese values**, including nine added for rc.3. Together
   with the seed they cover every key, with no generated English fallback;
 - a generated package manifest, host entry and browser client;
-- a reviewable batch manifest with **98 batches** of 40-50 keys (namespaces
-  under 40 keys and final remainders may be fewer);
+- a reviewable batch manifest with **98 batches** of 40-50 keys (small
+  namespaces and final remainders may be shorter);
 - `tools/build-client.mjs` and `tools/merge-batches.mjs`.
 
 ## Migration from the mobile pack (#80)
 
 Before this migration, `dsh-mobile-maxxing` registered three `ja`
-namespaces itself and injected those namespaces as `__RDSH_PWA_LOCALES__`. That code is
+namespaces itself and injected them as `__RDSH_PWA_LOCALES__`. That code is
 gone: there is no `addLanguage`, no `register(..., "ja", ...)`, no
 `LOCALE_PACKS` and no injected locale payload in the mobile package.
 Consequences:
@@ -65,26 +65,26 @@ behaviors and the known limit they cannot cover:
 - **Reviewed labels, not guessed strings.** The phone's default hide list and
   the dock's Split control match the committed `ja` renderings (`分割` and
   the hide-list labels), and the idle subagent total is noun-first
-  (`サブエージェント 3 件`) while the running form is count-first. Tests load
+  (`サブエージェント 3 件`) while the running form is count-first. Tests read
   the committed `ja` namespaces instead of spelling those labels out, so a
-  dictionary edit that breaks a probe fails there, while a desktop stays a no-op.
+  dictionary edit that breaks a probe fails there; a desktop stays a no-op.
 - **Late owner, still followed.** A profile may activate this package after
   the mobile plugin attached. In addition to `locale/change`, the picker
-  follows the public `localeService.subscribe()` state republishes, so
+  follows the public `localeService.subscribe()` store republishes, so
   `addLanguage`/`removeLanguage` reach it. The device choice stays a
   separate intent (a withdrawn language unprojects to System and re-applies
   when re-added), and dispose restores the latest Host view instead of
   resurrecting a withdrawn `ja`.
 - **Silent Host switches are a known limit.** A Host switch to the language
   this device already projects emits no event. To restore it, the plugin
-  calls `resolveActive()` on DSH `0.2.1-rc.2` without mutating state while projecting, on
-  System/reset and on dispose, as that method is runtime-callable but private in
+  reads DSH `0.2.1-rc.2`'s `resolveActive()` read-only while projecting, on
+  System/reset and on dispose; that method is runtime-callable but private in
   its type declarations. If it is absent, throws or returns an unregistered
   id, the plugin falls back to the last published baseline and a silent switch
   is not detected. It never calls `write`/`setLocale`, and no future SDK is
-  assumed to keep that private helper available.
+  assumed to keep that internal reader available.
 - **Boxed revision is a projection shortcut.** The view keeps the Host number
-  (125) and exposes `Object(125)` so identity-keyed text/slot caches refresh, while
+  (125) but passes `Object(125)` so identity-keyed text/slot caches refresh;
   `<=`, `+ 1` and JSON still see the number, and System/dispose restore the
   primitive snapshot. It adapts the SDK's public `number` type locally: rc.2
   consumers are verified, but `typeof number`/`Number.isInteger` assumptions
@@ -94,8 +94,8 @@ behaviors and the known limit they cannot cover:
 ## Install (optional, local tarball)
 
 This package is not part of the mobile tarball and is not published yet. The
-catalog is complete, so `scripts/pack-all.mjs` will build the locale tarball.
-Install from that local file:
+catalog is complete, so `scripts/pack-all.mjs` will build the locale tarball;
+install it separately from that local file:
 
 ```sh
 node scripts/pack-all.mjs            # dist/dsh-locale-ja-<version>.tgz only when complete
@@ -106,8 +106,8 @@ dsh plugin --profile web add ./dist/dsh-locale-ja-0.1.2.tgz
 The gate stays in place as a safeguard: `scripts/pack-all.mjs` refuses to
 create the locale tarball whenever `locale/translation-status.json` is not
 `complete` (zero fallback with full 65/2915 coverage). It prints `REFUSED`
-with the current counts and produces no locale tarball, preventing an English
-fallback pack from being released as Japanese. Use `node
+with the current counts and produces no locale tarball, so an English
+fallback pack can never be released as Japanese. Use `node
 scripts/pack-all.mjs --require-locale` to make that refusal fail the command.
 There are still no release-download URLs for this package; the local tarball
 path above is preparation, not a verified production install.
@@ -155,20 +155,20 @@ node tools/build-client.mjs --check   # exit 1 on a stale generated file
 
 Generated files are `package.json`, `index.js`, `client.js`,
 `locale/batches.json` and `locale/translation-status.json`. Do not edit them
-by hand. The generator loads the English snapshot and the Japanese source
-files. It compares the stage-1 dictionary hashes, key sets, duplicate JSON
+by hand. The generator reads the English snapshot and the Japanese source
+files, verifies the stage-1 dictionary hashes, checks key sets, duplicate JSON
 keys, blank values (allowed only where the English source is blank) and
-placeholder sets, then outputs only those five paths. It never modifies an
+placeholder sets, then writes only those five paths. It never writes an
 English file.
 
 `client.js` is a browser bundle, not an ES module. DSH concatenates each
 plugin's client file verbatim into a classic `<script>` batch, so the file only
-calls `window.__ModuleLoader__.load({ id: "dsh-locale-ja", factory })`, and the
+calls `window.__ModuleLoader__.load({ id: "dsh-locale-ja", factory })`; the
 loader queues that registration and materializes the factory once on first
 import. Raw `export` statements would fail to parse in that position and
 register nothing, so `./client` cannot be loaded with a bare Node `import`
-either, as that export is for the browser loader only. `index.js` stays the ESM
-host entry. The factory exports:
+either; that export is for the browser loader only. `index.js` stays the ESM
+host entry. The factory returns:
 
 - `language`: `{ id: "ja", label: "日本語", fallback: "en" }`;
 - `dictionaries`: all 65 complete `ja` dictionaries;
@@ -184,7 +184,7 @@ host entry. The factory exports:
 
 `locale/batches.json` assigns every English key to exactly one batch. Each
 batch has an `id`, one `namespace`, the namespace `sourceHash` from
-`upstream.json`, and its `keys`. Load the English values from
+`upstream.json`, and its `keys`. Read the English values from
 `locale/namespaces/en/<fileName>`, where `fileName` comes from
 `locale/upstream.json`.
 
@@ -203,10 +203,10 @@ A worker writes **only** `work/out/<batch-id>.json`:
 }
 ```
 
-`values` must cover exactly the batch's key list: no absent keys, no extra
+`values` must cover exactly the batch's key list: no missing keys, no extra
 keys, strings with the same blankness as English (a blank value is allowed
 only where the English value is blank too), and the same `{placeholder}`
-names as English. Do not modify English files, generated files, or another
+names as English. Do not write English files, generated files, or another
 batch's output. `work/` is gitignored and is not in the package `files` list.
 
 A guessed translation is not a reviewed translation. A reviewer records the
@@ -230,14 +230,14 @@ node tools/build-client.mjs            # regenerate client and status
 node --test packages/dsh-locale-ja/test/stage2.test.mjs
 ```
 
-The merge accepts only batch ids present in `work/reviewed.json`. It refuses
+The merge accepts only batch ids present in `work/reviewed.json`. It rejects
 a stale reviewed hash, a stale output hash, a wrong namespace, missing/extra
 keys, blank values for non-blank English text, and placeholder changes. Every
-reviewed batch is validated before the first write, and updates are temp-file
+reviewed batch is validated before the first write; writes are temp-file
 renames under `locale/namespaces/ja/`, with the previous files restored if a
-rename fails. Unreviewed outputs trigger a warning and are skipped. The English
-snapshot is never modified. Because the merge skips automatic regeneration,
-the generated client stays stale until `build-client.mjs`
+rename fails. Unreviewed outputs are ignored with a warning. The English
+snapshot is never a write target. The merge does not run the generator
+automatically, so the generated client stays stale until `build-client.mjs`
 succeeds.
 
 Duplicate translated values are reported as warnings (for example two
@@ -249,7 +249,7 @@ JSON keys are hard errors.
 - **Packing gate (safeguard):** a locale tarball is produced only when
   `locale/translation-status.json` reports the complete 65 namespaces / 2915
   keys with zero English fallback. The current status already satisfies it;
-  the gate remains, preventing a future incomplete edit from being packed as Japanese.
+  the gate remains so a future incomplete edit cannot be packed as Japanese.
 - **Current coverage (2026-10-28):** `complete` — 65 of 65 namespaces and
   2915 of 2915 keys have Japanese values; 0 fallback, 0 partial. The 83-key
   seed is unchanged; nine entries were added for rc.3.
@@ -270,9 +270,9 @@ JSON keys are hard errors.
   package, does not depend on it and does not enable it. Nothing is installed
   into a DSH profile until the operator runs the separate local-tarball command
   above.
-- **Loader verified in isolation, not on device:** the tests materialize the
+- **Loader verified in isolation, not live:** the tests materialize the real
   registration through a `window.__ModuleLoader__` harness, and a separate
-  check with the ClientModuleSystem and the upstream locale bundle in an
+  check with the real ClientModuleSystem and the upstream locale bundle in an
   isolated Chrome completed `modules.import` with 64 namespaces / 2906 keys /
   65 disposers. GUI-level checks use isolated source replacement and their
   evidence is tracked under #70 rather than here. Neither is a production
@@ -286,23 +286,23 @@ JSON keys are hard errors.
 
 ## Intentionally untranslated values (allowlist)
 
-A complete catalog has a reviewed `ja` entry for every key, while a few entries are
-deliberately identical to English. They are not untranslated entries:
+A complete catalog has a reviewed `ja` entry for every key; a few entries are
+deliberately identical to English. They are not missing translations:
 
 - `command.token.{compact,export,feedback,goal,permission,plan}`: upstream's
   `TOKEN_ALIASES` only has en/zh execution spellings, so the English token is
   the correct value.
 - `settings.account.onboardingArtworkLocale`: the artwork assets only exist
-  for en/zh, so the locale stays `en`.
+  for en/zh, so it stays `en`.
 - `chat.message.stepProcess.sharedPrefix`,
   `pluginManager.sentenceSeparator`, `schedule.catalog.cron.part.join` and
   `schedule.manager.cron.part.join`: intentionally blank, exactly like their
   English source (a zero-width or other dummy character is forbidden).
 - `schedule.catalog.time.locale` / `schedule.manager.time.locale`: Intl
   locale ids. They may become `ja`/`ja-JP` when complete but must never be
-  blank, and the acceptance test distinguishes those values from `en`.
+  blank; the acceptance test distinguishes those values from `en`.
 
-Proper identifiers and execution tokens in this list are intentional keeps,
+Proper identifiers and execution tokens such as these are intentional keeps,
 not untranslated keys.
 
 ## Stage 1: English snapshot and extractor
@@ -354,15 +354,15 @@ pnpm test:locale
 ```
 
 `stage2.test.mjs` covers single ownership (including the removed mobile ja
-pack), 64 registrations with disposers, the fixed 83-value seed fixture and
+pack), 64 registrations with disposers, the immutable 83-value seed fixture and
 its hash, en/ja parity and status counts for both the explicit incomplete
 fixture and a complete 2906-key catalog with zero fallback, intentional-blank
 acceptance and ordinary-blank rejection, intentional English/Intl keeps,
-placeholder preservation, duplicate-key/value checks, batch coverage and hashes,
+placeholder preservation, duplicate-key/value checks, batch coverage/hashes,
 reviewed merge, stale hashes, all-or-nothing validation, generated `--check`
 drift, and that `work/` is gitignored and absent from the package files.
 
-`distribution.test.mjs` packs the package with `npm pack` and checks the
+`distribution.test.mjs` packs the real package with `npm pack` and checks the
 standalone install: both exports resolve, no `work/` directory ships or is
 created, the installed client is the single `ja` owner with side-effect-free
 dispose, and `scripts/pack-all.mjs` refuses an incomplete locale while

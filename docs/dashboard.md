@@ -1,13 +1,16 @@
 # Project and harness dashboard (`dashboard/`)
 
-`dashboard/` (`rdsh-project-dashboard`) is a Node.js (`>= 22`) local web dashboard, project state store, and stdio MCP server operated through `dashboard/cli.mjs` (or installed as `rdsh-dashboard` on Windows via [dashboard/install-windows.ps1](../dashboard/install-windows.ps1)).
+The [dashboard](../dashboard/README.md) stores project state, serves a local web interface and exposes tools over stdio MCP.
+Use Node.js 22 or later and run `npm ci --prefix dashboard` from the repository root.
+On Windows, [install-windows.ps1](../dashboard/install-windows.ps1) installs the `rdsh-dashboard` command.
+See [MCP client setup](MCP-CLIENTS.md) to connect an editor or coding agent.
 
 ## Modes, default ports, and state directories
 
 ### Project mode
 
 ```sh
-node dashboard/cli.mjs project --project /path/to/repo [--include-project /path/to/other ...] [--port N] [--no-tailscale] [--open]
+node dashboard/cli.mjs project --project . --no-tailscale --open
 ```
 
 - Computes a deterministic loopback port in `38100..39099` from the project ID (`38100 + parseInt(id.slice(0, 4), 16) % 1000`) when `--port` is omitted.
@@ -17,7 +20,7 @@ node dashboard/cli.mjs project --project /path/to/repo [--include-project /path/
 ### Harness mode
 
 ```sh
-node dashboard/cli.mjs harness [--port 38081] [--harness-port 3081] [--no-tailscale] [--open]
+node dashboard/cli.mjs harness --no-tailscale --open
 ```
 
 - Default dashboard port is `38081` and default `dsh` harness port is `3081`.
@@ -26,7 +29,7 @@ node dashboard/cli.mjs harness [--port 38081] [--harness-port 3081] [--no-tailsc
 ### CLI subcommands
 
 - **Lifecycle and state**: `open`, `stop`, `project-id`, `project-move preview|apply|rollback`, `state-migrate inspect|dry-run|apply|rollback|clear-stale-lock`, `diagnostics`, `tunnel`, `revoke-events`.
-- **Governance and execution control**: `set-contract`, `acceptance`, `plan`, `recipe`, `cli.mjs routing`, `integration`, `cli.mjs workers`, `cli.mjs agents`, `backup`, `release`.
+- **Governance and execution control**: `set-contract`, `acceptance`, `plan`, `recipe`, `routing`, `integration`, `workers`, `agents`, `backup`, `release`.
 - **Sessions, costs, and hardware**: `adapters`, `adapter-smoke`, `preflight`, `session-ledger`, `reply-consumer`, `run-history`, `retry-history`, `checkpoint`, `instruction`, `cost-ledger`, `budget`, `gpu`, `resources`, `subagents`.
 - **Stdio MCP server**: `node dashboard/cli.mjs mcp --project /path/to/repo`.
 
@@ -103,9 +106,7 @@ The local dashboard server ([dashboard/server.mjs](../dashboard/server.mjs)) bin
 - Run the dashboard test suite (includes `rdsh-agent-ui`, `rdsh-subagent-optimizer`, and `rdsh-easy-work` tests):
 
 ```sh
-cd dashboard
-npm ci
-npm test
+npm test --prefix dashboard
 ```
 
 - Run the DSH runtime integration test against an existing `@deepseek-ai` install:
