@@ -12,7 +12,7 @@ const ICON: &str = include_str!("../assets/icon.svg");
 fn paste_hint(locale: crate::locale::Locale) {
     eprintln!(
         "[rdsh setup] {}",
-        crate::locale::pick(locale, "enter the token handoff file contents in the setup page; the token is never printed", "请在设置页面中输入令牌交接文件的内容；令牌绝不会打印", "セットアップページでトークン引き渡しファイルの内容を入力してください。トークンは表示されません")
+        crate::locale::pick(locale, "enter the token handoff file contents in the setup page; the token is never printed", "请在设置页面中输入令牌交接文件的内容；令牌绝不会打印", "上の URL を開き、トークン引き渡しファイルの中身を設定画面に貼り付けてください。端末にはトークンを表示しません。")
     );
 }
 
@@ -61,7 +61,12 @@ pub fn cmd_setup_web(
     let listener = std::net::TcpListener::bind(format!("127.0.0.1:{port}")).map_err(|e| {
         anyhow::anyhow!(
             "{} 127.0.0.1:{port}: {e}",
-            crate::locale::pick(locale, "cannot listen on", "无法监听", "待受できません")
+            crate::locale::pick(
+                locale,
+                "cannot listen on",
+                "无法监听",
+                "指定したアドレスで接続を待ち受けられません"
+            )
         )
     })?;
     listener.set_nonblocking(true)?;
@@ -77,7 +82,7 @@ pub fn cmd_setup_web(
                     locale,
                     "added detected routes",
                     "已添加检测到的路由",
-                    "検出した経路を追加しました"
+                    "見つかった接続先を登録しました"
                 ),
                 added.join(", ")
             );
@@ -88,12 +93,12 @@ pub fn cmd_setup_web(
     let base = format!("http://127.0.0.1:{port}/");
     eprintln!(
         "[rdsh setup] {}: {base} ({})",
-        crate::locale::pick(locale, "floating UI", "浮动界面", "フローティングUI"),
+        crate::locale::pick(locale, "floating UI", "浮动界面", "設定画面"),
         crate::locale::pick(
             locale,
             "localhost only, Ctrl-C to stop",
             "仅限 localhost，按 Ctrl-C 停止",
-            "localhost のみ、Ctrl-C で停止"
+            "この端末からのみアクセス可、Ctrl-C で停止"
         )
     );
     eprintln!(
