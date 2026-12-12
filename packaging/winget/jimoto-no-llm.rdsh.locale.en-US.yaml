@@ -9,9 +9,9 @@ PackageName: rdsh
 PackageUrl: https://github.com/jimoto-no-llm/rustdsh
 License: MIT
 LicenseUrl: https://github.com/jimoto-no-llm/rustdsh/blob/main/LICENSE
-ShortDescription: Fast, safe Rust launcher for DeepSeek Harness (dsh)
+ShortDescription: Rust CLI for AI agents in the terminal or browser
 Description: |-
-  rdsh is a Rust launcher for DeepSeek Harness (dsh). It speeds up the commands used most often (token counting, search, session management and diagnostics) and delegates conversations and model runs to the original dsh.
+  rdsh runs AI agents in a terminal or browser, connects cloud or local models, and manages DeepSeek Harness profiles and plugins. Its built-in Rust agent can also run without DeepSeek Harness.
 Moniker: rdsh
 Tags:
   - cli

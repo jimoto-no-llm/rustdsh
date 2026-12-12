@@ -1,8 +1,7 @@
-//! `rdsh setup --web`: floating first-run connect UI on localhost.
-//! One-shot local server (127.0.0.1 only): Apple-style glass page showing
-//! OAuth/API-key status. Writes only on explicit key submit (allowlisted
-//! ref names); browser auto-opens on interactive terminals.
+//! `rdsh setup --web` serves the first-run setup page on 127.0.0.1 only.
+//! The server exits when the user finishes setup.
 
+use std::borrow::Cow;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -13,7 +12,7 @@ const ICON: &str = include_str!("../assets/icon.svg");
 fn paste_hint(locale: crate::locale::Locale) {
     eprintln!(
         "[rdsh setup] {}",
-        crate::locale::pick(locale, "enter the token handoff file contents in the setup page; the token is never printed", "请在设置页面中输入令牌交接文件的内容；令牌绝不会打印", "セットアップページでトークン引き渡しファイルの内容を入力してください。トークンは表示されません")
+        crate::locale::pick(locale, "enter the token handoff file contents in the setup page; the token is never printed", "请在设置页面中输入令牌交接文件的内容；令牌绝不会打印", "上の URL を開き、トークン引き渡しファイルの中身を設定画面に貼り付けてください。端末にはトークンを表示しません。")
     );
 }
 
@@ -62,7 +61,12 @@ pub fn cmd_setup_web(
     let listener = std::net::TcpListener::bind(format!("127.0.0.1:{port}")).map_err(|e| {
         anyhow::anyhow!(
             "{} 127.0.0.1:{port}: {e}",
-            crate::locale::pick(locale, "cannot listen on", "无法监听", "待受できません")
+            crate::locale::pick(
+                locale,
+                "cannot listen on",
+                "无法监听",
+                "指定したアドレスで接続を待ち受けられません"
+            )
         )
     })?;
     listener.set_nonblocking(true)?;
@@ -78,7 +82,7 @@ pub fn cmd_setup_web(
                     locale,
                     "added detected routes",
                     "已添加检测到的路由",
-                    "検出した経路を追加しました"
+                    "見つかった接続先を登録しました"
                 ),
                 added.join(", ")
             );
@@ -89,12 +93,12 @@ pub fn cmd_setup_web(
     let base = format!("http://127.0.0.1:{port}/");
     eprintln!(
         "[rdsh setup] {}: {base} ({})",
-        crate::locale::pick(locale, "floating UI", "浮动界面", "フローティングUI"),
+        crate::locale::pick(locale, "floating UI", "浮动界面", "設定画面"),
         crate::locale::pick(
             locale,
             "localhost only, Ctrl-C to stop",
             "仅限 localhost，按 Ctrl-C 停止",
-            "localhost のみ、Ctrl-C で停止"
+            "この端末からのみアクセス可、Ctrl-C で停止"
         )
     );
     eprintln!(
@@ -178,6 +182,30 @@ pub fn cmd_setup_web(
     Ok(())
 }
 
+type Response = (u16, &'static str, Cow<'static, str>);
+
+const UNAUTHORIZED: Response = (
+    401,
+    "application/json",
+    Cow::Borrowed("{\"error\":\"unauthorized\"}"),
+);
+const JSON_REQUIRED: Response = (
+    400,
+    "application/json",
+    Cow::Borrowed("{\"error\":\"JSON required\"}"),
+);
+
+fn json_response(status: u16, body: String) -> Response {
+    (status, "application/json", Cow::Owned(body))
+}
+
+fn json_error(status: u16, error: &anyhow::Error) -> Response {
+    json_response(
+        status,
+        serde_json::json!({"error": error.to_string()}).to_string(),
+    )
+}
+
 fn handle(
     mut s: std::net::TcpStream,
     done: &AtomicBool,
@@ -186,7 +214,6 @@ fn handle(
     locale: crate::locale::Locale,
     provision: &Arc<crate::setup_models::Manager>,
 ) -> anyhow::Result<()> {
-    use std::borrow::Cow;
     s.set_read_timeout(Some(std::time::Duration::from_secs(10)))?;
     let req = match crate::local_http::read_request(&mut s) {
         Ok(req) => req,
@@ -246,189 +273,84 @@ fn handle(
                 Cow::Borrowed(include_str!("setup-provision.js")),
             ),
             ("GET", "/icon.svg") => (200, "image/svg+xml", Cow::Borrowed(ICON)),
-            ("GET", "/api/status") if !req.authorized(token) => (
-                401,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"unauthorized\"}"),
-            ),
-            ("GET", "/api/status") => (
-                200,
-                "application/json",
-                Cow::Owned(crate::auth::setup_status_json()),
-            ),
-            ("POST", "/api/key") if !req.authorized(token) => (
-                401,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"unauthorized\"}"),
-            ),
-            ("POST", "/api/key") if req.header("content-type") != Some("application/json") => (
-                400,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"JSON required\"}"),
-            ),
+            ("GET", "/api/status") if !req.authorized(token) => UNAUTHORIZED,
+            ("GET", "/api/status") => json_response(200, crate::auth::setup_status_json()),
+            ("POST", "/api/key") if !req.authorized(token) => UNAUTHORIZED,
+            ("POST", "/api/key") if req.header("content-type") != Some("application/json") => {
+                JSON_REQUIRED
+            }
             ("POST", "/api/key") => match store_key_body(&req.body) {
-                Ok(stored) => (
-                    200,
-                    "application/json",
-                    Cow::Owned(serde_json::json!({"stored": stored}).to_string()),
-                ),
-                Err(e) => (
-                    400,
-                    "application/json",
-                    Cow::Owned(serde_json::json!({"error": e.to_string()}).to_string()),
-                ),
+                Ok(stored) => json_response(200, serde_json::json!({"stored": stored}).to_string()),
+                Err(e) => json_error(400, &e),
             },
-            ("GET", "/api/extras") if !req.authorized(token) => (
-                401,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"unauthorized\"}"),
-            ),
+            ("GET", "/api/extras") if !req.authorized(token) => UNAUTHORIZED,
             ("GET", "/api/extras") => {
                 // Report the effective state: an explicit features.<id> wins
                 // over the legacy extras list (issue #384).
                 let cfg = crate::rdsh_config::load();
-                (
+                json_response(
                     200,
-                    "application/json",
-                    Cow::Owned(
-                        serde_json::json!({"enable": crate::rdsh_config::enabled_extras(&cfg)})
-                            .to_string(),
-                    ),
+                    serde_json::json!({"enable": crate::rdsh_config::enabled_extras(&cfg)})
+                        .to_string(),
                 )
             }
-            ("POST", "/api/extras") if !req.authorized(token) => (
-                401,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"unauthorized\"}"),
-            ),
+            ("POST", "/api/extras") if !req.authorized(token) => UNAUTHORIZED,
             ("POST", "/api/extras") => match store_extras_body(&req.body) {
-                Ok(enable) => (
-                    200,
-                    "application/json",
-                    Cow::Owned(serde_json::json!({"enable": enable}).to_string()),
-                ),
-                Err(e) => (
-                    400,
-                    "application/json",
-                    Cow::Owned(serde_json::json!({"error": e.to_string()}).to_string()),
-                ),
+                Ok(enable) => json_response(200, serde_json::json!({"enable": enable}).to_string()),
+                Err(e) => json_error(400, &e),
             },
-            ("GET", "/api/webui") if !req.authorized(token) => (
-                401,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"unauthorized\"}"),
-            ),
-            ("GET", "/api/webui") => (
+            ("GET", "/api/webui") if !req.authorized(token) => UNAUTHORIZED,
+            ("GET", "/api/webui") => json_response(
                 200,
-                "application/json",
-                Cow::Owned(crate::desktop_webui::status(locale).to_json().to_string()),
+                crate::desktop_webui::status(locale).to_json().to_string(),
             ),
-            ("POST", "/api/webui") if !req.authorized(token) => (
-                401,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"unauthorized\"}"),
-            ),
-            ("POST", "/api/webui") if req.header("content-type") != Some("application/json") => (
-                400,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"JSON required\"}"),
-            ),
+            ("POST", "/api/webui") if !req.authorized(token) => UNAUTHORIZED,
+            ("POST", "/api/webui") if req.header("content-type") != Some("application/json") => {
+                JSON_REQUIRED
+            }
             ("POST", "/api/webui") => match webui_body(&req.body) {
                 Ok(enable) => match crate::desktop_webui::apply(enable, locale) {
-                    Ok(state) => (
-                        200,
-                        "application/json",
-                        Cow::Owned(state.to_json().to_string()),
-                    ),
-                    Err(e) => (
-                        500,
-                        "application/json",
-                        Cow::Owned(serde_json::json!({"error": e.to_string()}).to_string()),
-                    ),
+                    Ok(state) => json_response(200, state.to_json().to_string()),
+                    Err(e) => json_error(500, &e),
                 },
-                Err(e) => (
-                    400,
-                    "application/json",
-                    Cow::Owned(serde_json::json!({"error": e.to_string()}).to_string()),
-                ),
+                Err(e) => json_error(400, &e),
             },
-            ("GET" | "POST", "/api/provision") if !req.authorized(token) => (
-                401,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"unauthorized\"}"),
-            ),
-            ("GET", "/api/provision") => (
-                200,
-                "application/json",
-                Cow::Owned(provision.status().to_string()),
-            ),
+            ("GET" | "POST", "/api/provision") if !req.authorized(token) => UNAUTHORIZED,
+            ("GET", "/api/provision") => json_response(200, provision.status().to_string()),
             ("POST", "/api/provision")
                 if req.header("content-type") != Some("application/json") =>
             {
-                (
-                    400,
-                    "application/json",
-                    Cow::Borrowed("{\"error\":\"JSON required\"}"),
-                )
+                JSON_REQUIRED
             }
             ("POST", "/api/provision") => match provision.start(req.body.as_bytes()) {
-                Ok(()) => (
-                    202,
-                    "application/json",
-                    Cow::Owned(provision.status().to_string()),
-                ),
-                Err(error) => (
+                Ok(()) => json_response(202, provision.status().to_string()),
+                Err(error) => json_response(
                     if error.to_string() == "ALREADY_RUNNING" {
                         409
                     } else {
                         400
                     },
-                    "application/json",
-                    Cow::Owned(
-                        serde_json::json!({"error":"invalid or conflicting provisioning request"})
-                            .to_string(),
-                    ),
+                    serde_json::json!({"error":"invalid or conflicting provisioning request"})
+                        .to_string(),
                 ),
             },
-            ("GET", "/api/env") if !req.authorized(token) => (
-                401,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"unauthorized\"}"),
-            ),
-            ("GET", "/api/env") => (
-                200,
-                "application/json",
-                Cow::Owned(crate::setup_wizard::env_json()),
-            ),
-            ("POST", "/api/share" | "/api/login" | "/api/start") if !req.authorized(token) => (
-                401,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"unauthorized\"}"),
-            ),
+            ("GET", "/api/env") if !req.authorized(token) => UNAUTHORIZED,
+            ("GET", "/api/env") => json_response(200, crate::setup_wizard::env_json()),
+            ("POST", "/api/share" | "/api/login" | "/api/start") if !req.authorized(token) => {
+                UNAUTHORIZED
+            }
             ("POST", "/api/share" | "/api/login" | "/api/start")
                 if req.header("content-type") != Some("application/json") =>
             {
-                (
-                    400,
-                    "application/json",
-                    Cow::Borrowed("{\"error\":\"JSON required\"}"),
-                )
+                JSON_REQUIRED
             }
             ("POST", target @ ("/api/share" | "/api/login" | "/api/start")) => {
                 match wizard_action(target, &req.body) {
-                    Ok(value) => (200, "application/json", Cow::Owned(value.to_string())),
-                    Err(e) => (
-                        400,
-                        "application/json",
-                        Cow::Owned(serde_json::json!({"error": e.to_string()}).to_string()),
-                    ),
+                    Ok(value) => json_response(200, value.to_string()),
+                    Err(e) => json_error(400, &e),
                 }
             }
-            ("POST", "/api/done") if !req.authorized(token) => (
-                401,
-                "application/json",
-                Cow::Borrowed("{\"error\":\"unauthorized\"}"),
-            ),
+            ("POST", "/api/done") if !req.authorized(token) => UNAUTHORIZED,
             ("POST", "/api/done") if !provision.close_if_idle() => (
                 409,
                 "application/json",
@@ -631,11 +553,14 @@ mod tests {
             "/api/login",
             "/api/start",
             "/api/key",
+            "/api/extras",
             "/api/done",
             "/api/webui",
         ] {
             assert_eq!(post(path, "application/json", "{}", false).0, 401, "{path}");
         }
+        assert_eq!(get("/api/done", None).0, 404);
+        assert_eq!(post("/api/status", "application/json", "{}", false).0, 404);
         assert_eq!(get("/missing", Some(TOKEN)).0, 404);
         assert_eq!(get("/icon.png", None).0, 200);
     }

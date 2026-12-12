@@ -1,66 +1,38 @@
-# セットアップ手順書（AI に読ませる用）
+# rdsh で最初の会話を始める
 
-このファイルは **AI エージェントにそのまま読ませる**ための手順書です。
-人向けの説明は README にあります。ここは「上から順に実行すれば終わる」形でだけ書きます。
+端末で `rdsh` をインストールし、ブラウザでモデルを選んでから、短いメッセージを送ってみましょう。
+Rust、Node.js、DeepSeek Harness（DSH）をあらかじめインストールする必要はありません。
 
-対象は、Rust も Node.js も DSH も触ったことがない人です。
-コマンドは 1 行ずつ、そのままコピーして実行できます。
+**AI エージェントに作業を頼むとき**は、このページ全体と次の指示を渡してください。
 
----
+> 既存の設定は残してください。手順ごとに、実行して確認できたことを報告してください。
+> ログインや API キーの入力は私が行うので、入力画面でいったん止めてください。キーやトークンをチャットやログに残さないでください。
+> エラーが出たら作業を止め、わかっている原因と次に試すことを 1 つ教えてください。
 
-## 0. エージェントへの指示（この節はいちばん先に読む）
+## 1. 端末を開く
 
-あなたはこのリポジトリの利用者を、rdsh で選んだモデルとの会話を始められる状態まで連れていく担当です。
-次の決まりを守ってください。
+- Windows ではスタートメニューから PowerShell を開きます。
+- macOS では「ターミナル」を開きます。
+- Linux または WSL では、作業したい環境の端末を開きます。
 
-- **一度に 1 ステップだけ**進める。終わったら「いま何ができたか」を 1 行で伝えてから次へ進む。
-- **失敗したら止めて報告する**。同じコマンドを 2 回以上繰り返さない。原因を 1 行で書き、次に試すことを 1 つだけ出す。
-- **確認したことだけ報告する**。実行していないコマンドを「成功しました」と書かない。
-- **秘密を表示しない**。API キーは標準入力から渡し、表示も履歴も残さない。
-- **破壊的な操作をしない**。既存の設定を消さない。`--replace` は本人が明示的に頼んだときだけ使う。
-- 分からないことを推測で埋めない。分からなければ利用者に 1 つだけ質問する。
+コマンドは 1 行ずつコピーして端末に貼り付け、Enter キーで実行します。
+すでに `rdsh` が入っていれば、手順 3 に進んでください。
 
-進める順番は次のとおりです。
+## 2. rdsh をインストールする
 
-1. 前提（OS・シェル）を確かめる
-2. rdsh を入れる
-3. 動作を確かめる
-4. **モデルの接続先を 1 つだけ選んでつなぐ**（ここが山場）
-5. 推奨プラグインを入れる
-6. 会話を始める
-7. （任意）自動更新と専用アプリ
+お使いの OS に合わせて、以下のどちらかを実行します。
+不足している Node.js、pnpm、DSH は[インストーラが自動で用意します](AUTO-PROVISION.md)。
+同梱プラグインもこのときに追加されます。追加に失敗した場合は、手順 5 で不足分を確認してください。
 
----
-
-## 1. 前提を確かめる
-
-### Linux / macOS / WSL
-
-```sh
-uname -s
-command -v curl
-```
-
-### Windows（PowerShell）
-
-```powershell
-$PSVersionTable.PSVersion
-```
-
-- `curl` が無い Linux では `sudo apt install curl`（Debian/Ubuntu）か `sudo dnf install curl`（Fedora）。
-- Windows は PowerShell 5.1 以上なら動きます。
-
----
-
-## 2. rdsh を入れる
-
-### Linux / macOS / WSL
+### Linux・macOS・WSL
 
 ```sh
 curl -fsSL https://github.com/jimoto-no-llm/rustdsh/releases/latest/download/install.sh | bash -s -- --from-release
 ```
 
-### Windows（PowerShell）
+`curl` が見つからない場合は、Debian・Ubuntu では `sudo apt install curl`、Fedora では `sudo dnf install curl` を実行してからやり直します。
+
+### Windows PowerShell
 
 ```powershell
 $f = Join-Path $env:TEMP 'rdsh-install.ps1'
@@ -68,241 +40,72 @@ Invoke-WebRequest -Uri https://github.com/jimoto-no-llm/rustdsh/releases/latest/
 & $f -FromRelease
 ```
 
-現在のインストーラは `rdsh` 本体を `~/.local/bin`（Windows は
-`%LOCALAPPDATA%\rdsh\bin`）へ入れ、照合表に登録された同梱プラグインの導入を試みます。
-**不足する Node.js・pnpm・DSH は、利用者専用の場所へ自動導入します**（sudo・グローバル npm
-インストールは不要）。Unix では `--no-runtime`、Windows では `-NoRuntime` を付けると
-`rdsh` 本体だけを入れ、既存の環境をそのまま使います。
-Windows の対話インストーラは、npm があり DSH が見つからない場合に確認のうえ導入します。
-npm がない環境や非対話実行では DSH の導入を行いません。その場合は
-[README の手順 A](../README.ja.md#手順-a-本家-dsh-の導入未導入の方)に従って用意してください。
-DSH の版は [機能別の対応範囲](DSH-COMPATIBILITY.md)で選びます。
+## 3. ブラウザで設定画面を開く
 
-- `rdsh` 本体を `~/.local/bin`（Windows は `%LOCALAPPDATA%\rdsh\bin`）へ入れる
-- 不足する Node.js・pnpm・会話エンジンを利用者専用の場所へ自動導入する（sudo・グローバル npm インストールは不要）
-- プロファイルに同梱プラグイン（設定画面・スマホ幅レイアウト・更新バナー・フィードバック無効化・視覚回答）を付ける
-
-Node.js 24.22.1、pnpm 10.34.9、DSH 0.2.2-rc.5 を必要に応じて準備します。
-Node.js は公式配布物の SHA-256 を検証してから展開し、npm パッケージの install scripts は実行しません。
-Unix では `~/.config/rdsh/env` とシェルの起動ファイルに PATH を追加します。今の端末で
-`rdsh` が見つからない場合は新しい端末を開くか、`~/.local/bin/rdsh` を使ってください。
-
-本体だけが必要な上級者は Unix で `--no-runtime`、Windows で `-NoRuntime` を付けられます。
-モデルのダウンロードは次の設定画面で選んでから始まります。詳細は [自動準備](AUTO-PROVISION.md) を参照してください。
-
----
-
-## 3. 動作を確かめる
-
-```sh
-rdsh --version
-rdsh doctor
-```
-
-- `rdsh --version` が版を返せば導入は成功です。
-- `rdsh doctor` は足りないものを並べます。直すべきものは次のとおりです。
-
-| doctor の行 | 意味 | 対応 |
-| --- | --- | --- |
-| `essential plugin(s)` | 同梱プラグインが足りない | `rdsh plugins install` |
-| `dsh` が見つからない | DSH 本体が無い | DSH を別途導入する（README の手順 A） |
-| `optional tools present` | 任意ツールの情報 | 何もしなくてよい |
-
----
-
-## 4. モデルの接続先をつなぐ（1 つだけでよい）
-
-最初にブラウザの設定画面を開きます。インストーラがすでに開いているなら、その画面を使ってください。
+すでに設定画面が開いていれば、手順 4 に進んでください。
+まだ開いていなければ、新しい端末で次のコマンドを実行します。
 
 ```sh
 rdsh setup --web
 ```
 
-1. 「準備」で不足する実行環境があれば「必要なものを自動で準備」を押します。
-2. 「AIとつなぐ」で **次のうち 1 つだけ**を選びます。
-   - 既存のログイン・API キーがある：検出された接続からモデルを選びます。既存の有効な既定モデルを優先します。
-   - ChatGPT でログインする：必要な公式ログインツールも画面から自動準備できます。開いた画面で本人がログインします。
-   - この PC で動かす：「このPCで使う・アカウント不要」で大きさを選び、「このモデルを自動で準備」を押します。Ollama とモデルをまとめて導入します。
-3. 完了画面に選んだモデルが表示されたら、5 の推奨プラグインへ進みます。
+ブラウザが自動で開かないときは、端末に表示された URL をブラウザに入力します。
+トークンを求められたら、端末に表示された場所にあるファイルを開き、中身を設定画面に貼り付けてください。
+トークンは設定画面に接続するための鍵です。ほかの人や AI エージェントには渡さないでください。
 
-ダウンロード中は進行状況が表示され、中止・再試行できます。ローカル用の標準モデルは
-`qwen3:4b`（約 2.5 GB）で、別途実行環境もダウンロードします。空き容量は 12 GB 以上を目安にしてください。
-モデルを選んだだけではクラウドへの推論リクエストは送りません。利用権限や API キーの有効性は最初の会話で確認します。
+## 4. モデルを 1 つ選ぶ
 
-ブラウザが開かなかったときだけ、表示された URL を開き、「トークン引き渡しファイル」の中身をページに貼ってください。
-画面のない機械では URL の表示だけになります。
+「準備」で不足しているツールが表示されたら「必要なものを自動で準備」を押します。
+準備が終わったら「次へ」を押し、「AIとつなぐ」で接続方法を 1 つ選びます。
 
-以下は、既存の Ollama や独自の接続先を手動で設定したい人向けの代替手順です。
-画面でモデルの準備が終わっていれば実行せず、5 へ進みます。
+| 接続方法 | 操作 |
+| --- | --- |
+| ログイン済みのアカウント | 「見つかった接続から始める」でモデルを選び、「このモデルを使う」を押します。 |
+| ChatGPT | 「ChatGPT でログイン」を押します。代わりに「ChatGPTログインを自動準備」が表示されたら、そのボタンでログイン用のツールをインストールします。ログイン後にモデルを選びます。 |
+| API キー | 提供元に対応する欄に自分でキーを入力し、「保存」を押してモデルを選びます。 |
+| この PC で動かすモデル | 「このPCで使う・アカウント不要」でモデルの大きさを選び、「このモデルを自動で準備」を押します。 |
 
-### 共通：まず今の状態を見る
+この PC で動かす場合は、選んだモデルと Ollama をダウンロードします。
+標準のモデル `qwen3:4b` は約 2.5 GB で、実行環境も含めて 12 GB 以上の空き容量が目安です。
+クラウドのモデルでは会話に料金がかかる場合があります。
 
-```sh
-rdsh auth                    # 他ツールのログインが見えているか（値は表示されません）
-rdsh provider list           # どの経路が設定済みか
-```
+「完了」画面でモデル名を確認し、「セットアップを終える」を押します。
+一覧にないサーバーに接続する場合は、[接続先を手動で登録する手順](PROVIDERS.md)をご覧ください。
 
-すでに使える経路があれば、この節は飛ばして 5 へ進んでよいです。
-たとえば Codex CLI にログイン済みなら、その OAuth をそのまま取り込めます。
+## 5. 推奨プラグインをインストールする
 
-```sh
-rdsh auth --import --provider openai-codex
-```
-
-### A. OpenAI のクレジット（API キー）
-
-キーは**画面に貼らず、標準入力から渡します**。
+端末に戻り、次のコマンドを実行します。`rdsh` が見つからなければ、新しい端末を開いてください。
 
 ```sh
-read -rsp "OpenAI API key: " OPENAI_KEY && echo
-printf '%s\n' "$OPENAI_KEY" | rdsh provider add local-openai --base-url https://api.openai.com/v1 --id openai --name OpenAI --discover --key-stdin
-unset OPENAI_KEY
-```
-
-`--discover` は `GET /v1/models` を読んで、使えるモデルを自動で並べます。
-キーは `$DSH_HOME/.credentials.yaml` に**参照として**保存され、値は表示されません。
-
-### B. OpenCode Go
-
-```sh
-read -rsp "OpenCode Go API key: " OC_KEY && echo
-printf '%s\n' "$OC_KEY" | rdsh provider add local-openai --base-url https://opencode.ai/inference/go/v1 --id opencode-go --name "OpenCode Go" --discover --key-stdin
-unset OC_KEY
-```
-
-### C. Command Code Goat
-
-```sh
-read -rsp "Command Code API key: " CC_KEY && echo
-printf '%s\n' "$CC_KEY" | rdsh provider add commandcode --discover --key-stdin
-unset CC_KEY
-```
-
-環境変数 `COMMANDCODE_API_KEY` に入れてあるなら、`--key-stdin` を外してそのまま実行しても構いません。
-
-### D. Ollama（手元）
-
-```sh
-ollama serve &        # まだ起動していないときだけ
-rdsh provider add ollama --discover
-```
-
-Ollama Cloud を使うなら、こちらを代わりに。
-
-```sh
-read -rsp "Ollama API key: " OL_KEY && echo
-printf '%s\n' "$OL_KEY" | rdsh provider add ollama-cloud --discover --key-stdin
-unset OL_KEY
-```
-
-### つながったか確かめる
-
-```sh
-rdsh provider list
-rdsh models --provider openai          # A の場合（B〜D は経路名を変える）
-```
-
-モデルが 1 つ以上出ていれば成功です。0 件ならキーか URL が違います。
-**そこで止めて利用者に聞いてください。**
-
-### Ollama を使う場合だけ：推論の強さを補う
-
-```sh
-rdsh models efforts --dry-run     # 何が足りないか見るだけ
-rdsh models efforts               # 足りないものだけ補う
-```
-
----
-
-## 5. 推奨プラグインを入れる
-
-```sh
-rdsh plugins status               # 何が足りないか（読み取りだけ）
 rdsh plugins install --recommended=starter
 ```
 
-`starter` は「何も設定しなくても期待どおり動く」最小の組です。
-もっと欲しい人は `--recommended=all` にします。入るものは次のとおりです。
-
-| プラグイン | 何をするか |
-| --- | --- |
-| rdsh-translation | 日本語訳の設定とプレビュー |
-| rdsh-subagent-optimizer | 探索用サブエージェントを上限つきで走らせる |
-| dsh-intelligent-ui | グラフ・表・入力欄などの視覚回答 |
-| dsh-sound-notifications | 効果音とデスクトップ通知 |
-| dsh-gitview | Web のサイドバーに Git パネル |
-| rdsh-compute | 常駐の計算ブリッジ（`all` のみ） |
-| rdsh-easy-work | ファイル整理の案内（`all` のみ） |
-| rdsh-ui-comfort | Web チャットで Enter を「送信」に固定（`all` のみ） |
-| rdsh-subagent-route | 子エージェントの provider・model・effort を選ぶ（`all` のみ） |
-
-**同梱プラグインは既定で入っていて、フィードバック機能はオフです。**
-戻したい場合だけ `rdsh features on feedback` を実行します（入っている無効化プラグインも外れます）。
-
----
+[推奨プラグイン](../plugins/recommended.md)のうち何が足りないかは `rdsh plugins status` で確認できます。
 
 ## 6. 会話を始める
 
-セットアップ完了画面で「ブラウザで使う」を押します。コマンドから開く場合はこちらです。
+端末で会話するには、作業するフォルダで次のコマンドを実行します。
 
 ```sh
-rdsh --profile web
+rdsh tui
 ```
 
-既存の TUI プロファイルがある場合は、完了画面のターミナル起動か `rdsh tui` も使えます。
-DSH 0.2.2-rc.5 は標準の TUI プロファイルを持たないため、新規環境ではブラウザを案内します。
-TUI の過去の導入例と互換性上の注意は [TUI-SETUP.md](TUI-SETUP.md) を参照してください。
+ブラウザで会話するなら、起動コマンドは `rdsh --profile web` です。
+「こんにちは」と入力して送信し、手順 4 で選んだモデルから返事が届くことを確認してください。
 
-### 成果物（ファイル）の保存
+`rdsh tui` は DSH の `tui` プロファイルを優先します。まだ作成していなければ、
+DSH の `web` プロファイルで[内蔵の端末画面](DSH-TUI-BACKEND.md)が開きます。
+内蔵の画面では F2 でモデルを選択し、Ctrl+Q で終了できます。
 
-セッションが `present` で宣言したファイルは、次のコマンドで一覧し、コピーして保存できます。
+## うまくいかないとき
 
-```sh
-rdsh files list            # 何があるか見るだけ
-rdsh files get "/path/to/file" --out ~/Downloads/file.xlsx
-```
+| 症状 | 最初に試すこと |
+| --- | --- |
+| `rdsh` が見つからない | 新しい端末を開きます。それでも見つからなければ、Unix では `~/.local/bin`、Windows では `%LOCALAPPDATA%\rdsh\bin` に本体があるか調べます。 |
+| DSH が見つからない | `rdsh doctor` で実行環境を確認し、手順 4 の「準備」に戻ります。 |
+| モデルが表示されない | `rdsh provider list` で接続先を確認します。 |
+| 401 や 403 が表示される | ログイン状態、キーの有効期限、モデルの利用権限を確認します。 |
+| 設定を読み込めない | [設定の復旧手順](USER-FLOW.md#4-設定が読めないとき)に沿って、設定ファイルを確認します。 |
 
-Web のダッシュボードでは、`GET /api/files` で一覧が取れ、`GET /api/file?path=<path>` で直接ダウンロードできます。
-
-初回はモデルが選ばれていないことがあります。その場合は画面のモデル選択で、
-4 でつないだ経路のモデルを選んでください。
-
----
-
-## 7. 任意：自動更新と専用アプリ
-
-```sh
-rdsh update auto status   # 自動更新が入っているか
-rdsh desktop status       # 専用アプリ（Electron）が入っているか
-```
-
-自動更新を有効にしたい場合だけ。
-
-```sh
-rdsh update auto on
-```
-
-止めたいときは `rdsh update auto off`。
-
----
-
-## 詰まったときの早見表
-
-| 症状 | まず見る | よくある原因 |
-| --- | --- | --- |
-| `rdsh: command not found` | `~/.local/bin` が PATH にあるか | シェルを開き直す |
-| `dsh` が見つからない | `rdsh doctor` | インストーラの再実行 |
-| モデルが 0 件 | `rdsh provider list` | キーの誤り、`--base-url` の誤り |
-| 401 / 403 が出る | キーの有効期限 | 発行元で再発行 |
-| 会話が始まらない | モデル選択 | モデル未選択 |
-| 挙動がおかしい | `rdsh --version` | 古い版。インストーラをやり直す |
-
-原因が分からないときは、次を実行して結果をそのまま貼ってください。
-
-```sh
-rdsh --version
-rdsh doctor
-rdsh provider list
-```
-
-**この 3 つの出力に秘密は含まれません。** API キーの値は出ません。
+[問い合わせ](../SUPPORT.md)には OS 名、`rdsh --version` の結果、エラーの内容を添えてください。
+[診断結果](DOCTOR.md)を共有するときは、認証情報や個人名を含むパスを伏せてください。

@@ -1,6 +1,6 @@
 {
     "version": "0.17.0",
-    "description": "Fast, safe Rust launcher for DeepSeek Harness (dsh)",
+    "description": "Rust CLI for AI agents in the terminal or browser",
     "homepage": "https://github.com/jimoto-no-llm/rustdsh",
     "license": "MIT",
     "architecture": {

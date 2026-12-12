@@ -44,33 +44,37 @@ fn parse_positive_finite(value: &str) -> Result<f64, String> {
 #[command(
     name = "rdsh",
     version,
-    about = "Rust fast launcher for dsh (safe: native fast-paths + passthrough)",
-    after_help = "USAGE:\n  rdsh [profile] [--profile <name>] [--patch <yml>...] [app-args...]\n  rdsh <native-subcommand> ...   (swarm|cloud|adapter-catalog|tokens|prune|search|search-web|rustxng|compact|compaction|doctor|bench|serve|native-web|native-tui|sessions|profiles|skills|logs|guard|compute|desktop|plugins|auth|setup|context|deps|settings|features|subagents|provider|task-outcomes|budget-admission|cost-ledger|models|files|question-contracts|answer-applications|instruction-queue|update|worker-scope|dump-config|boot|serial-proxy)\n\nEXAMPLES:\n  rdsh tui                        boot tui profile (slim env ON, delegates to dsh)\n  rdsh --profile web --patch x.yml boot web with overlay\n  rdsh dump-config --profile tui  delegate exact dump to dsh\n  rdsh tokens ./AGENTS.md         estimate input tokens natively\n  rdsh auth --import --provider openai-codex   import only the selected provider\n  rdsh setup                      first-run connect: import, login flow, next steps\n  rdsh provider add hai --model deepseek-v4-flash   register HAI as a dsh route\n  rdsh provider add sarashina    register Sarashina (SARASHINA_API_KEY; mini and nano built in)\n  rdsh provider add local-openai --base-url http://host:8080/v1 --discover --no-key\n  rdsh provider list              presets and per-profile route/key status
-  rdsh provider detect            credentials and local servers on this machine
-  rdsh provider import --dry-run  what detection would write into the profile\n  rdsh search hello --dir .       fast file search without Node\n  rdsh search-web \"rust async\"      web search via SearXNG (no API key)\n  rdsh models                     list the models a profile is missing or names stale\n  rdsh models sync                add them and refresh stale names\n  rdsh desktop status             detect the Desktop (Electron) app and its reserved profile\n  rdsh desktop install            attach the bundled rdsh plugins to that profile\n  rdsh plugins status             what a profile still misses (essential tier, read-only)\n  rdsh plugins install --profile web   attach the essential plugins after an upgrade\n  rdsh --passthrough tui          no slim env; only rdsh_inspect stays isolated\n  rdsh --dry-run tui -- --resume abc   show what would exec"
+    about = "Launch a dsh profile or run an rdsh command",
+    after_help = examples(locale::Locale::English)
 )]
 pub(crate) struct Cli {
     /// Explicitly share a project file with isolated model tools (repeatable).
     #[arg(long = "share-file", global = true)]
     pub(crate) share_file: Vec<String>,
+    /// Disable the slim environment for dsh.
     #[arg(long = "passthrough", global = true)]
     pub(crate) passthrough: bool,
+    /// Show what would run without executing it.
     #[arg(long = "dry-run", global = true)]
     pub(crate) dry_run: bool,
-    /// Force slim delegation (default follows settings general.slim).
+    /// Use the slim environment for dsh (default follows general.slim).
     #[arg(long = "slim", default_value_t = false, global = true)]
     pub(crate) slim: bool,
+    /// Disable the slim environment for dsh.
     #[arg(long = "no-slim", global = true)]
     pub(crate) no_slim: bool,
+    /// Apply a YAML configuration overlay (repeatable).
     #[arg(long = "patch", global = true)]
     pub(crate) patch: Vec<String>,
+    /// Select a dsh profile by name.
     #[arg(long = "profile", global = true)]
     pub(crate) profile: Option<String>,
-    /// Product language for rdsh-owned human-readable output (en, zh-CN, ja).
+    /// Set the display language.
     #[arg(long = "language", global = true, value_parser = ["en", "zh-CN", "ja"])]
     pub(crate) language: Option<String>,
     #[command(subcommand)]
     pub(crate) command: Option<Commands>,
+    /// Profile name followed by arguments for dsh.
     #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
     pub(crate) extra: Vec<String>,
 }
@@ -148,14 +152,14 @@ pub(crate) enum ProviderAction {
 
 #[derive(Subcommand, Debug)]
 pub(crate) enum Commands {
-    /// Delegate swarm orchestration to a pinned Gas City executable.
+    /// Manage a swarm with a pinned Gas City executable
     Swarm {
         #[command(flatten)]
         options: swarm::SwarmOptions,
         #[command(subcommand)]
         action: swarm::SwarmAction,
     },
-    /// Manage opt-in Agent Sandbox claims and cloud execution.
+    /// Manage Agent Sandbox resources and run commands in the cloud
     Cloud {
         #[command(flatten)]
         options: cloud::CloudOptions,
@@ -164,6 +168,7 @@ pub(crate) enum Commands {
     },
     /// Print the fixed dashboard CLI adapter catalog as JSON.
     AdapterCatalog,
+    /// Launch a dsh profile
     Boot {
         #[arg(long = "profile")]
         profile: Option<String>,
@@ -175,6 +180,7 @@ pub(crate) enum Commands {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
+    /// Print the effective configuration of a profile
     #[command(name = "dump-config")]
     DumpConfig {
         #[arg(long = "profile")]
@@ -182,17 +188,20 @@ pub(crate) enum Commands {
         #[arg(long = "native")]
         native: bool,
     },
+    /// Estimate the number of input tokens
     Tokens {
         files: Vec<String>,
         #[arg(long = "preview", default_value_t = 0)]
         preview: usize,
     },
+    /// Trim text to a token budget
     Prune {
         /// Trim to budget (default: settings tokens.default_budget).
         #[arg(long = "max-tokens")]
         max_tokens: Option<usize>,
         file: Option<String>,
     },
+    /// Search for text in files
     Search {
         pattern: String,
         /// Search root (default: settings search.dir).
@@ -202,7 +211,7 @@ pub(crate) enum Commands {
         #[arg(long = "max")]
         max: Option<usize>,
     },
-    /// Web search through SearXNG by default; Ollama and Keenable are explicit hosted providers
+    /// Search the web with SearXNG (default), Ollama or Keenable
     #[command(name = "search-web", after_help = websearch::help(locale::Locale::English))]
     SearchWeb {
         query: String,
@@ -223,13 +232,14 @@ pub(crate) enum Commands {
         #[arg(long = "auto-start")]
         auto_start: bool,
     },
+    /// Compress a text file to fit a token budget
     Compact {
         file: String,
         /// Token budget (default: settings compact.max_tokens).
         #[arg(long = "max-tokens")]
         max_tokens: Option<usize>,
     },
-    /// Inspect Native Compaction metadata and evaluate compaction costs.
+    /// Inspect session compaction and estimate its cost
     Compaction {
         #[command(subcommand)]
         action: compaction_cli::Action,
@@ -240,7 +250,7 @@ pub(crate) enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// List sessions under $DSH_HOME (newest first, Node-free)
+    /// List sessions in $DSH_HOME, newest first
     Sessions {
         #[arg(long = "project")]
         project: Option<String>,
@@ -254,11 +264,11 @@ pub(crate) enum Commands {
         #[arg(long = "json")]
         json: bool,
     },
-    /// List local profiles (Node-free)
+    /// List local profiles
     Profiles,
-    /// List installed skills (Node-free)
+    /// List installed skills
     Skills,
-    /// Show $DSH_HOME logs: latest file tail + optional grep (Node-free)
+    /// Show the latest log entries, optionally filtered by text
     Logs {
         /// Tail lines (default: settings logs.tail).
         #[arg(long = "tail")]
@@ -268,7 +278,7 @@ pub(crate) enum Commands {
         #[arg(long = "file")]
         file: Option<String>,
     },
-    /// Native Rust reasoning loop, tools and approvals with an independent Web GUI.
+    /// Open the standalone web interface for tools and approvals
     #[command(name = "native-web")]
     NativeWeb {
         #[arg(long, default_value_t = 8791)]
@@ -284,7 +294,7 @@ pub(crate) enum Commands {
         #[arg(long = "devin-bin")]
         devin_bin: Option<std::path::PathBuf>,
     },
-    /// Rust-owned terminal UI with native or DSH tools/plugins backend.
+    /// Start the built-in terminal interface with native or dsh tools
     #[command(name = "native-tui")]
     NativeTui {
         #[arg(long, default_value = "native", value_parser = ["native", "dsh"], help = "Terminal harness backend: Rust native or installed DSH")]
@@ -310,7 +320,7 @@ pub(crate) enum Commands {
         #[arg(long = "port")]
         port: Option<u16>,
     },
-    /// Local reverse proxy with upstream concurrency and rate limits
+    /// Start a local proxy with concurrency and rate limits
     #[command(name = "serial-proxy")]
     SerialProxy {
         /// Upstream HTTP(S) base URL
@@ -338,16 +348,15 @@ pub(crate) enum Commands {
     /// Internal JSON bridge for dashboard Git observations
     #[command(name = "worker-git", hide = true)]
     WorkerGit,
-    /// Inventory, select and import only explicitly shared credentials
+    /// List, select and import shared credentials
     Auth(auth_sharing::AuthArgs),
-    /// Register an OpenAI-compatible endpoint (HAI, a home LLM server) as a
-    /// dsh route in a profile: `provider list`, `provider add mistral|hai|sarashina|local-openai`
+    /// List, detect or configure model providers for a profile
+    #[command(after_help = provider_examples(locale::Locale::English))]
     Provider {
         #[command(subcommand)]
         action: ProviderAction,
     },
-    /// First-run connect: sync selected credentials, optionally run login
-    /// or reveal settings dirs, else show the next step
+    /// Connect a model or open the setup page with --web
     Setup {
         #[arg(long = "open")]
         open: bool,
@@ -357,7 +366,7 @@ pub(crate) enum Commands {
         json: bool,
         #[arg(long = "yes")]
         yes: bool,
-        /// Floating glass setup UI on localhost (auto-opens a browser tab)
+        /// Open the local setup page in a browser
         #[arg(long = "web")]
         web: bool,
         /// Local port for --web (0 = random, default: settings setup.web_port).
@@ -367,42 +376,41 @@ pub(crate) enum Commands {
         #[arg(long = "no-auto-import")]
         no_auto_import: bool,
     },
+    /// Benchmark startup time
     Bench {
         /// Iterations (default: settings bench.n).
         #[arg(long = "n")]
         n: Option<u32>,
     },
-    /// Context engine (experimental): assemble or inject per-turn context, memory, hooks
+    /// Build and inspect context, memory and hooks (experimental)
     Context {
         #[command(subcommand)]
         action: ContextAction,
     },
-    /// Static code-dependency graph: persistent index, symbol lookup, change impact
+    /// Index code dependencies and check the impact of changes
     Deps {
         #[command(subcommand)]
         action: DepsAction,
     },
-    /// Resident pure-compute worker (stdio NDJSON, opt-in Web PoC).
-    /// No filesystem/auth/session access; DSH keeps the original path.
+    /// Run a compute worker over standard input and output
     Compute {
         /// Handle one request line then exit (for IPC cost comparison).
         #[arg(long = "once")]
         once: bool,
     },
-    /// Validate and normalize dashboard worker workspace declarations from stdin.
+    /// Validate worker workspace declarations from stdin.
     #[command(name = "worker-scope")]
     WorkerScope {
         #[command(subcommand)]
         action: WorkerScopeAction,
     },
-    /// Local rustxng sidecar (single-binary SearXNG-compatible engine):
-    /// status, start (on demand) or stop the instance rdsh recorded
+    /// Install or manage the local SearXNG-compatible search engine
     #[command(name = "rustxng")]
     Rustxng {
         #[command(subcommand)]
         action: RustxngAction,
     },
-    /// Hook helper for hooks.json: block stdin text matching --deny (exit 2)
+    /// Block hook input that matches --deny (exit 2)
     Guard {
         #[arg(long = "deny")]
         deny: Vec<String>,
@@ -414,20 +422,18 @@ pub(crate) enum Commands {
         #[arg(long = "json")]
         json: bool,
     },
-    /// Auto-update timer: status, on, or off (daily systemd user timer)
+    /// Manage the daily systemd user timer for automatic updates
     #[command(name = "update")]
     Update {
         #[command(subcommand)]
         action: UpdateAction,
     },
-    /// Unified rdsh settings (rdsh.json): show values, path, or write defaults
+    /// Read and edit rdsh.json settings
     Settings {
         #[command(subcommand)]
         action: SettingsAction,
     },
-    /// Task outcome reports and fixed milestone contracts: merge one optional
-    /// report into a project state, validate a stored document, or print the
-    /// two JSON schemas the dashboard MCP tool advertises
+    /// Apply task reports or validate project milestones
     #[command(name = "task-outcomes")]
     TaskOutcomes {
         /// apply | validate | schema
@@ -436,10 +442,7 @@ pub(crate) enum Commands {
         #[arg(long = "input-file")]
         input_file: String,
     },
-    /// Admission budget book for one project: apply one policy/job/call/
-    /// finish/usage operation, validate a stored book by replaying its
-    /// operation log, or print the public projection the dashboard shows.
-    /// Pure logic: no provider call and no file write
+    /// Admission budget book for a project (apply, validate or export)
     #[command(name = "budget-admission")]
     BudgetAdmission {
         /// apply | validate | public
@@ -448,10 +451,7 @@ pub(crate) enum Commands {
         #[arg(long = "input-file")]
         input_file: String,
     },
-    /// Typed question contracts: create, revise or cancel one question card,
-    /// record the answer to an open card, validate a stored extension by
-    /// recomputing every fingerprint, or print the card projection the
-    /// dashboard shows. Pure logic: no provider call and no file write
+    /// Manage questions and validate recorded answers
     #[command(name = "question-contracts")]
     QuestionContracts {
         /// apply | validate | public
@@ -460,8 +460,7 @@ pub(crate) enum Commands {
         #[arg(long = "input-file")]
         input_file: String,
     },
-    /// Human answer application to the exact run/session that asked.
-    /// Pure logic: no provider call and no file write.
+    /// Apply an answer to the run or session that requested it
     #[command(name = "answer-applications")]
     AnswerApplications {
         /// apply | validate | public | schema
@@ -470,8 +469,7 @@ pub(crate) enum Commands {
         #[arg(long = "input-file")]
         input_file: String,
     },
-    /// Validate and inspect the ordered human-instruction queue.
-    /// Pure logic: no provider call and no file write.
+    /// Validate and manage queued instructions
     #[command(name = "instruction-queue")]
     InstructionQueue {
         /// validate | context | submit | resolve | control | serve
@@ -480,7 +478,7 @@ pub(crate) enum Commands {
         #[arg(long = "input-file")]
         input_file: Option<String>,
     },
-    /// Feature switches: list every optional capability, or turn one on/off
+    /// List, enable or disable optional features
     Features {
         #[command(subcommand)]
         action: Option<FeaturesAction>,
@@ -488,15 +486,12 @@ pub(crate) enum Commands {
         #[arg(long = "json")]
         json: bool,
     },
-    /// Deterministic subagent dispatch planning: read one request file and
-    /// print the plan; starts no agent, calls no provider and writes nothing
+    /// Plan subagent assignments without starting agents
     Subagents {
         #[command(subcommand)]
         action: SubagentsAction,
     },
-    /// Reported cost observations: declare one scope, record one report,
-    /// validate a stored ledger, project the public view, or print the two
-    /// JSON schemas the dashboard MCP tool advertises
+    /// Record costs, validate the ledger or export its public view
     #[command(name = "cost-ledger")]
     CostLedger {
         /// declare | report | validate | public | schema
@@ -505,8 +500,7 @@ pub(crate) enum Commands {
         #[arg(long = "input-file")]
         input_file: String,
     },
-    /// DeepSeek Harness Desktop (Electron): detect the app, its reserved
-    /// profile and its bundled command runtime, then attach rdsh plugins
+    /// Check DeepSeek Harness Desktop and install its plugins
     #[command(name = "desktop")]
     Desktop {
         #[command(subcommand)]
@@ -515,10 +509,7 @@ pub(crate) enum Commands {
         #[arg(long = "json")]
         json: bool,
     },
-    /// Report which essential and recommended plugins a profile is missing,
-    /// or attach them without the checkout. The essential tier only lived in
-    /// plugins/install.sh, which nothing runs by itself, so an upgraded binary
-    /// left the profile manifest untouched and missed every essential package
+    /// Check, install or update plugins for a profile
     #[command(name = "plugins")]
     Plugins {
         #[command(subcommand)]
@@ -527,14 +518,12 @@ pub(crate) enum Commands {
         #[arg(long = "json")]
         json: bool,
     },
-    /// Files a session declared as deliverables: list them, or save a copy
+    /// List or copy files declared by a session
     Files {
         #[command(subcommand)]
         action: FilesAction,
     },
-    /// Keep a CLI-backed provider's model list in step with the local CLI
-    /// catalog (Codex today), so a model released after the harness was built
-    /// still reaches the model picker
+    /// Compare and sync a profile's models with local CLI catalogs
     Models {
         #[command(subcommand)]
         action: Option<ModelsAction>,
@@ -578,7 +567,7 @@ pub(crate) enum PluginsAction {
         #[arg(long = "json")]
         json: bool,
     },
-    /// Bring the release copy of the bundled plugins to the latest release
+    /// Update bundled plugins to the latest release
     Update {
         /// Only report installed / latest / update available; change nothing
         #[arg(long = "check")]
@@ -1148,121 +1137,151 @@ pub(crate) fn exit_clap_error(locale: locale::Locale, error: clap::Error) -> ! {
     std::process::exit(error.exit_code());
 }
 
-pub(crate) fn localized_command(locale: locale::Locale) -> clap::Command {
-    let mut command = Cli::command();
-    if locale != locale::Locale::English {
-        // Clap inserts its help flags and `help` subcommand while building.
-        // Build first so those generated user-interface entries receive the
-        // same translated headings and descriptions as derive-defined items.
-        command.build();
-    }
-    localize_command_tree(command, locale)
+fn examples(locale: locale::Locale) -> String {
+    let setup = locale::pick(
+        locale,
+        "First run (connect one model in the browser)",
+        "首次使用（在浏览器中连接一个模型）",
+        "初めて使うとき（ブラウザーでモデルを1つ選んで接続）",
+    );
+    let tui = locale::pick(
+        locale,
+        "rdsh tui uses the built-in terminal if there is no local tui profile.",
+        "没有本地 tui 配置文件时，rdsh tui 会启动内置终端界面。",
+        "この端末に tui プロファイルがないときは、rdsh tui で内蔵の端末画面が開きます。",
+    );
+    let profiles = locale::pick(
+        locale,
+        "Profiles",
+        "配置文件",
+        "プロファイルの起動と設定の確認",
+    );
+    let tools = locale::pick(
+        locale,
+        "Search, files and plugins",
+        "搜索、文件和插件",
+        "ファイルの一覧表示、検索、プラグインの管理",
+    );
+    format!(
+        r#"{setup}
+  rdsh setup --web
+  rdsh plugins install --recommended=starter
+  rdsh tui
+
+{tui}
+
+{profiles}
+  rdsh --profile web --patch x.yml
+  rdsh dump-config --profile web
+  rdsh --passthrough --profile web
+  rdsh --dry-run --profile web -- --resume abc
+
+{tools}
+  rdsh files list
+  rdsh tokens ./AGENTS.md
+  rdsh search hello --dir .
+  rdsh search-web "rust async"
+  rdsh desktop status
+  rdsh desktop install
+  rdsh plugins status
+  rdsh plugins install --profile web"#
+    )
 }
 
-fn localize_command_tree(command: clap::Command, locale: locale::Locale) -> clap::Command {
+fn provider_examples(locale: locale::Locale) -> String {
+    let heading = locale::pick(locale, "Examples", "示例", "使用例");
+    format!(
+        "{heading}
+  rdsh provider list
+  rdsh provider detect
+  rdsh provider import --dry-run
+  rdsh provider add hai --model deepseek-v4-flash
+  rdsh provider add sarashina
+  rdsh provider add local-openai --base-url http://host:8080/v1 --discover --no-key
+  rdsh auth --import --provider openai-codex
+  rdsh models
+  rdsh models sync"
+    )
+}
+
+pub(crate) fn localized_command(locale: locale::Locale) -> clap::Command {
+    let mut command = Cli::command();
     if locale == locale::Locale::English {
         return command;
     }
-    let name = command.get_name().to_string();
-    let about = localized_command_about(&name, locale)
-        .unwrap_or_else(|| panic!("missing localized command description for {name}"));
+    // Include Clap's generated help flags and help subcommands in the translation.
+    command.build();
+    localize_command_tree(command, "", locale)
+}
+
+type Translation = (&'static str, &'static str);
+
+fn localize_command_tree(
+    command: clap::Command,
+    parent: &str,
+    locale: locale::Locale,
+) -> clap::Command {
+    let translate = |(chinese, japanese): Translation| match locale {
+        locale::Locale::Chinese => chinese,
+        locale::Locale::Japanese => japanese,
+        locale::Locale::English => unreachable!(),
+    };
+    let name = command.get_name().to_owned();
     let command = command
-        .about(about)
-        .help_template(match locale {
-            locale::Locale::Chinese => {
-                "{about-with-newline}用法：{usage}\n\n{all-args}{after-help}"
-            }
-            locale::Locale::Japanese => {
-                "{about-with-newline}使い方: {usage}\n\n{all-args}{after-help}"
-            }
-            locale::Locale::English => unreachable!(),
-        })
-        .subcommand_help_heading(match locale {
-            locale::Locale::Chinese => "命令",
-            locale::Locale::Japanese => "コマンド",
-            locale::Locale::English => unreachable!(),
-        })
+        .about(translate(command_about(parent, &name)))
+        .help_template(translate((
+            "{about-with-newline}用法：{usage}\n\n{all-args}{after-help}",
+            "{about-with-newline}使い方: {usage}\n\n{all-args}{after-help}",
+        )))
+        .subcommand_help_heading(translate(("命令", "コマンド")))
         .mut_args(|arg| {
             let heading = if arg.is_positional() {
-                match locale {
-                    locale::Locale::Chinese => "参数",
-                    locale::Locale::Japanese => "引数",
-                    locale::Locale::English => unreachable!(),
-                }
+                ("参数", "引数")
             } else {
-                match locale {
-                    locale::Locale::Chinese => "选项",
-                    locale::Locale::Japanese => "オプション",
-                    locale::Locale::English => unreachable!(),
-                }
+                ("选项", "オプション")
             };
-            let arg = arg.help_heading(heading);
-            let id = arg.get_id().to_string();
-            let help = if name == "native-tui" && id == "backend" {
-                match locale {
-                    locale::Locale::Chinese => "终端运行后端：Rust native 或现有 DSH",
-                    locale::Locale::Japanese => "端末の実行バックエンド: Rust native または既存DSH",
-                    locale::Locale::English => unreachable!(),
-                }
-            } else if name == "native-tui" && id == "dsh_profile" {
-                match locale {
-                    locale::Locale::Chinese => "native读取模型注册；DSH模式启动此配置文件",
-                    locale::Locale::Japanese => {
-                        "nativeではモデル登録を読取、DSHではこのプロファイルを起動"
-                    }
-                    locale::Locale::English => unreachable!(),
-                }
-            } else if name == "cost-ledger" && id == "action" {
-                match locale {
-                    locale::Locale::Chinese => {
-                        "操作：declare | report | validate | public | schema"
-                    }
-                    locale::Locale::Japanese => {
-                        "操作: declare | report | validate | public | schema"
-                    }
-                    locale::Locale::English => unreachable!(),
-                }
-            } else {
-                localized_arg_help(&id, locale)
-                    .unwrap_or_else(|| panic!("missing localized argument description for {id}"))
-            };
-            let arg = arg.help(help);
-            if id == "language" {
+            let id = arg.get_id().as_str();
+            let help = translate(arg_help(&name, id));
+            let arg = if id == "language" {
                 arg.hide_possible_values(true)
             } else {
                 arg
-            }
-        })
-        .mut_subcommands(|subcommand| {
-            let subcommand = localize_command_tree(subcommand, locale);
-            let about = match (name.as_str(), subcommand.get_name(), locale) {
-                ("swarm", "start", locale::Locale::Japanese) => Some("Gas Cityを起動"),
-                ("swarm", "stop", locale::Locale::Japanese) => Some("Gas Cityを停止"),
-                ("swarm", "start", locale::Locale::Chinese) => Some("启动 Gas City"),
-                ("swarm", "stop", locale::Locale::Chinese) => Some("停止 Gas City"),
-                _ => None,
             };
-            match about {
-                Some(about) => subcommand.about(about),
-                None => subcommand,
-            }
-        });
-    if let Some(after_help) = localized_after_help(&name, locale) {
-        command.after_help(after_help)
-    } else {
-        command
+            arg.help_heading(translate(heading)).help(help)
+        })
+        .mut_subcommands(|subcommand| localize_command_tree(subcommand, &name, locale));
+    match name.as_str() {
+        "rdsh" => command.after_help(examples(locale)),
+        "provider" => command.after_help(provider_examples(locale)),
+        "search-web" => command.after_help(websearch::help(locale)),
+        _ => command,
     }
 }
 
-fn localized_command_about(name: &str, locale: locale::Locale) -> Option<&'static str> {
-    let (chinese, japanese) = match name {
+fn command_about(parent: &str, name: &str) -> Translation {
+    match name {
+        "doctor" if parent == "swarm" => ("运行 Gas City 诊断", "Gas Cityの診断を実行"),
+        "doctor" if parent == "cloud" => (
+            "检查所选云端后端是否可用",
+            "選択したクラウドバックエンドが利用可能か確認",
+        ),
+        "start" if parent == "swarm" => ("启动 Gas City", "Gas Cityを起動"),
+        "stop" if parent == "swarm" => ("停止 Gas City", "Gas Cityを停止"),
+        "init" if parent == "swarm" => ("初始化 Gas City", "Gas Cityを初期化"),
+        "list" if parent == "files" => ("列出会话声明的文件", "セッションの成果物を一覧表示"),
+        "get" if parent == "files" => ("复制会话声明的文件", "セッションの成果物をコピー"),
+        "update" if parent == "plugins" => ("更新捆绑插件", "同梱プラグインを更新"),
+        "install" if parent == "rustxng" => ("安装 rustxng", "rustxng をインストール"),
+        "update" if parent == "rustxng" => ("更新 rustxng", "rustxng を更新"),
+        "install" if parent == "hook" => ("安装上下文钩子", "コンテキスト用フックを登録"),
+        "build" if parent == "deps" => ("建立或更新依赖索引", "依存関係の索引を作成・更新"),
         "swarm" => (
-            "委托固定版本的 Gas City 管理集群",
-            "固定版Gas Cityへスウォーム管理を委譲",
+            "使用固定版本的 Gas City 管理集群",
+            "指定バージョンの Gas City でスウォームを管理",
         ),
         "cloud" => (
-            "管理可选的 Agent Sandbox 云执行环境",
-            "任意設定のAgent Sandboxクラウド実行環境を管理",
+            "管理 Agent Sandbox 资源并在云端运行命令",
+            "Agent Sandbox のリソースを管理し、クラウドでコマンドを実行",
         ),
         "pool" => ("规划或应用 SandboxWarmPool", "SandboxWarmPoolを計画・適用"),
         "capacity" => ("读取云端容量", "クラウド容量を読み取る"),
@@ -1277,26 +1296,26 @@ fn localized_command_about(name: &str, locale: locale::Locale) -> Option<&'stati
         ),
         "apply" => ("应用已审核的资源计划", "確認済みの資源計画を適用"),
         "rdsh" => (
-            "dsh 的 Rust 快速启动器（安全：原生快速路径与透传）",
-            "dsh のRust高速ランチャー（安全: ネイティブ高速パスと透過実行）",
+            "启动 dsh 配置文件或运行 rdsh 命令",
+            "dsh のプロファイルを起動するか、rdsh のコマンドを実行します",
         ),
         "adapter-catalog" => (
             "以 JSON 输出仪表板 CLI 适配器的固定目录",
-            "ダッシュボードCLIアダプターの固定カタログをJSONで出力",
+            "ダッシュボードに組み込まれた CLI アダプターの一覧を JSON で出力",
         ),
-        "tokens" => ("原生估算输入令牌数", "入力トークン数をネイティブで推定"),
-        "search" => ("高速文件搜索", "高速ファイル検索"),
+        "tokens" => ("估算输入令牌数", "入力のトークン数を見積もる"),
+        "search" => ("在文件中搜索文本", "ファイル内の文字列を検索"),
         "search-web" => (
-            "默认使用 SearXNG；可显式选择 Ollama API 或 Keenable 网页搜索",
-            "SearXNG が既定です。Ollama API または Keenable は明示選択でWeb検索",
+            "使用 SearXNG（默认）、Ollama 或 Keenable 搜索网页",
+            "SearXNG（既定）、Ollama、Keenable でウェブを検索",
         ),
         "rustxng" => (
-            "本地 rustxng 边车（兼容 SearXNG 的单文件引擎）",
-            "ローカル rustxng サイドカー（SearXNG互換の単一バイナリエンジン）",
+            "安装和管理兼容 SearXNG 的本地搜索引擎",
+            "SearXNG 互換のローカル検索エンジンを導入・管理",
         ),
         "start" => (
             "启动边车（已有健康实例则复用）",
-            "サイドカーを起動（健全な既存インスタンスは再利用）",
+            "サイドカーを起動（すでに動作していればそのまま使用）",
         ),
         "stop" => (
             "终止 $DSH_HOME 记录的实例",
@@ -1304,98 +1323,92 @@ fn localized_command_about(name: &str, locale: locale::Locale) -> Option<&'stati
         ),
         "native-tui" => (
             "启动 Rust 终端界面（native / DSH 工具与插件）",
-            "Rust製の端末UIを起動（native / DSHツール・プラグイン）",
+            "端末 UI を起動（内蔵ツールまたは DSH のツールとプラグインを使用）",
         ),
         "native-web" => (
             "启动 Rust 原生推理、工具与审批的独立网页界面",
-            "Rust製の推論・ツール・承認を備えた独立Web GUIを起動",
+            "モデルとの対話やツール実行の承認ができる専用のウェブ画面を起動",
         ),
         "serve" => (
             "启动本地仪表板（仅 127.0.0.1，只读 API）",
-            "ローカルダッシュボードを起動（127.0.0.1のみ、読み取り専用API）",
+            "ダッシュボードを起動（127.0.0.1 のみ、API は読み取り専用）",
         ),
         "sessions" => (
-            "列出 $DSH_HOME 下的会话（最新优先，无 Node）",
-            "$DSH_HOME 配下のセッションを一覧（新しい順、Node不要）",
+            "列出 $DSH_HOME 下的会话（最新优先）",
+            "$DSH_HOME 内のセッションを新しい順に表示",
         ),
-        "profiles" => (
-            "列出本地配置文件（无 Node）",
-            "ローカルプロファイルを一覧（Node不要）",
-        ),
-        "skills" => (
-            "列出已安装技能（无 Node）",
-            "インストール済みスキルを一覧（Node不要）",
-        ),
+        "profiles" => ("列出本地配置文件", "この端末のプロファイルを一覧表示"),
+        "skills" => ("列出已安装技能", "インストール済みのスキルを一覧表示"),
         "logs" => ("显示 $DSH_HOME 日志", "$DSH_HOME のログを表示"),
         "auth" => (
             "列出并按来源选择共享凭据",
-            "認証情報を一覧し共有するソースを選択",
+            "認証情報の一覧から共有するものを選ぶ",
         ),
-        "setup" => ("首次连接模型", "初回のモデル接続"),
+        "setup" => (
+            "连接模型或用 --web 打开设置页面",
+            "モデルへの接続を設定（--web でブラウザーを開く）",
+        ),
         "auto" => ("每日自动更新计时器", "毎日の自動更新タイマー"),
         "provider" => (
-            "配置 OpenAI 兼容的提供方路由",
-            "OpenAI互換プロバイダーの経路を設定",
+            "列出、检测或配置模型提供方",
+            "モデルの接続先を探して登録・確認",
         ),
         "list" => (
             "列出预设、配置文件路由和密钥状态",
-            "プリセット・プロファイルの経路・キーの状態を一覧",
+            "プリセットの一覧とプロファイルごとの接続先やキーの登録状況を表示",
         ),
         "add" => (
             "将提供方路由添加到配置文件",
-            "プロファイルへプロバイダー経路を追加",
+            "プロファイルにモデルの接続先を追加",
         ),
         "detect" => (
             "检测本机的提供方凭据与本地服务器",
-            "手元のプロバイダー資格情報とローカルサーバーを検出",
+            "この端末の認証情報とローカルサーバーを探す",
         ),
         "import" => (
             "把检测到的路由写入配置文件并取得模型",
-            "検出した経路を設定へ書き込み、モデルを取得",
+            "見つかった接続先を登録し、モデルの一覧を取得",
         ),
         "serial-proxy" => (
             "启动限制并发和速率的本地反向代理",
-            "同時実行数と速度を制限するローカル逆プロキシを起動",
+            "同時実行数とリクエスト頻度を制限するローカルのリバースプロキシを起動",
         ),
         "subagents" => (
-            "生成确定性的子代理分派计划",
-            "決定的なサブエージェント割り当て計画を作成",
+            "规划子代理分工，不启动代理",
+            "サブエージェントを起動せずに作業の割り当てを計画",
         ),
         "plan" => (
             "读取请求并生成分派计划，不启动代理",
-            "要求を読み取り割り当て計画を作成（エージェントは起動しません）",
+            "リクエストを基に作業の割り当てを計画（エージェントは起動しません）",
         ),
         "defaults" => (
             "输出分派计划继承的默认上限",
-            "割り当て計画が継承する既定の上限を出力",
+            "割り当て計画で上限を省略した場合の値を表示",
         ),
         "budget-admission" => (
-            "应用、验证预算准入记录或输出公开视图",
-            "予算受付記録を適用・検証し公開表示を出力",
+            "更新或验证项目的预算准入记录",
+            "プロジェクトの予算受付記録を更新・検証",
         ),
         "question-contracts" => (
-            "应用、验证问题契约或输出公开视图",
-            "質問契約を適用・検証し公開表示を出力",
+            "管理问题并验证已记录的回答",
+            "質問を管理し、記録された回答を検証",
         ),
         "answer-applications" => (
-            "应用、验证回答或输出公开视图与 JSON schema",
-            "回答適用を実行・検証し公開表示やJSONスキーマを出力",
+            "将回答应用到提问的任务或会话",
+            "質問元のタスクやセッションに回答を反映",
         ),
-        "instruction-queue" => (
-            "验证、提交、解决或控制指令队列",
-            "指示キューを検証・送信・解決・制御",
-        ),
+        "instruction-queue" => ("验证和管理队列中的指令", "キュー内の指示を検証・管理"),
         "cost-ledger" => (
-            "声明、记录、验证费用台账或输出公开视图与 JSON schema",
-            "費用台帳を宣言・記録・検証し公開表示やJSONスキーマを出力",
+            "记录费用、验证台账或导出公开数据",
+            "費用の記録、台帳の検証、公開データの出力",
         ),
         "worker-scope" => (
             "从标准输入验证并规范化工作区范围声明",
-            "標準入力からワーカー作業範囲を検証・正規化",
+            "標準入力からワーカー作業範囲の宣言を読み取り、検証して形式を統一",
         ),
         "validate" => (
             "读取声明的 JSON 数组并输出结果记录",
-            "宣言のJSON配列を読み取り結果レコードを出力",
+            "宣言のJSON配列を読み取り、検証結果を出力",
         ),
         "policy" => (
             "批量判断写入路径、范围交集和共享文件策略",
@@ -1403,32 +1416,41 @@ fn localized_command_about(name: &str, locale: locale::Locale) -> Option<&'stati
         ),
         "task-outcomes" => (
             "应用或验证任务结果与固定里程碑",
-            "タスク結果と固定マイルストーンを適用・検証",
+            "タスクの結果と固定のマイルストーンを反映・検証",
         ),
         "update" => ("管理自动更新计时器", "自動更新タイマーを管理"),
-        "context" => ("上下文引擎原型", "コンテキストエンジン試作"),
-        "compute" => ("常驻纯计算工作进程", "常駐の純粋計算ワーカー"),
-        "guard" => (
-            "hooks.json 的输入阻止辅助程序",
-            "hooks.json用の入力ブロック補助",
+        "context" => (
+            "构建和检查上下文、记忆与钩子（实验性）",
+            "コンテキスト、メモリ、フックを管理（試験機能）",
         ),
-        "settings" => ("统一 rdsh 设置", "統合rdsh設定"),
-        "features" => ("功能开关", "機能スイッチ"),
+        "compute" => (
+            "启动通过标准输入输出通信的计算进程",
+            "標準入出力でやり取りする計算用ワーカーを起動",
+        ),
+        "guard" => (
+            "阻止与 --deny 匹配的钩子输入（退出码 2）",
+            "--deny に一致するフック入力を拒否（終了コード 2）",
+        ),
+        "settings" => ("查看和编辑 rdsh.json 设置", "rdsh.json の設定を確認・編集"),
+        "features" => (
+            "列出、启用或禁用可选功能",
+            "追加機能の一覧を表示し、有効・無効を切り替える",
+        ),
         "desktop" => (
             "DeepSeek Harness Desktop 集成",
-            "DeepSeek Harness Desktop連携",
+            "DeepSeek Harness Desktop の状態を確認し、プラグインを導入",
         ),
         "plugins" => (
-            "查看或补装配置文件缺少的必需/推荐插件",
-            "プロファイルに不足している必須・推奨プラグインの表示と補完",
+            "检查、安装或更新配置文件中的插件",
+            "プロファイルのプラグインを確認・導入・更新",
         ),
         "web-ui" => (
             "本地 Web UI 的常时启动（默认关闭）",
-            "ローカルWeb UIの常時起動（既定はオフ）",
+            "ログイン時にローカルのウェブ画面を自動起動（既定はオフ）",
         ),
         "deps" => (
-            "静态代码依赖图（rdsh deps）",
-            "静的なコード依存グラフ（rdsh deps）",
+            "索引代码依赖并检查修改的影响范围",
+            "コードの依存関係を調べ、変更の影響範囲を確認",
         ),
         "worker-git" => (
             "在受限工作区中运行的 git 工作进程",
@@ -1448,8 +1470,8 @@ fn localized_command_about(name: &str, locale: locale::Locale) -> Option<&'stati
         "impact" => ("显示受影响的文件", "影響を受けるファイルを表示"),
         "models" => ("查看与同步模型目录", "モデルカタログの表示と同期"),
         "files" => (
-            "列出自会话的交付文件",
-            "セッションが作った成果物の一覧と保存",
+            "列出或复制会话声明的文件",
+            "セッションの成果物を一覧表示・保存",
         ),
         "sync" => (
             "同步配置文件中的模型目录",
@@ -1457,24 +1479,33 @@ fn localized_command_about(name: &str, locale: locale::Locale) -> Option<&'stati
         ),
         "efforts" => (
             "从 Ollama 补全缺失的推理强度",
-            "Ollamaが公開する推論段階で不足分を補完",
+            "未設定の推論レベルを Ollama から取得して補う",
         ),
-        "prune" => ("将文本裁剪到令牌预算", "テキストをトークン予算まで切り詰め"),
-        "compact" => ("压缩文本文件", "テキストファイルを圧縮"),
-        "compaction" => ("检查会话压缩与费用", "履歴圧縮の記録と費用を確認"),
+        "prune" => (
+            "将文本裁剪到令牌预算",
+            "トークン数が上限に収まるようにテキストを短縮",
+        ),
+        "compact" => (
+            "压缩文本文件",
+            "指定のトークン数に収まるようテキストファイルの内容を短縮",
+        ),
+        "compaction" => ("检查会话压缩与费用", "会話履歴の圧縮記録と費用を確認"),
         "report" => ("只读汇总压缩记录", "圧縮記録を読み取り専用で集計"),
         "decide" => ("计算提前压缩的费用", "早期圧縮の費用を計算"),
         "capabilities" => ("显示支持的压缩方式", "対応する圧縮方式を表示"),
-        "doctor" => ("显示诊断摘要", "診断サマリーを表示"),
-        "bench" => ("运行启动基准测试", "起動ベンチマークを実行"),
-        "boot" => ("启动 dsh 配置文件", "dshプロファイルを起動"),
-        "dump-config" => ("输出有效配置", "有効な設定を出力"),
+        "doctor" => (
+            "检查本地 DSH 安装状态",
+            "ローカルの DSH のインストール状況を確認",
+        ),
+        "bench" => ("运行启动基准测试", "起動時間を測定"),
+        "boot" => ("启动 dsh 配置文件", "dsh のプロファイルを起動"),
+        "dump-config" => ("输出有效配置", "プロファイルに適用される設定を出力"),
         "build" => ("构建本轮的上下文", "このターンのコンテキストを構築"),
         "status" => ("显示状态", "状態を表示"),
         "explain" => ("解释上下文内容", "コンテキスト内容を説明"),
         "show" => ("显示当前设置", "現在の設定を表示"),
         "path" => ("显示设置文件路径", "設定ファイルのパスを表示"),
-        "init" => ("初始化设置或 Gas City", "設定またはGas Cityを初期化"),
+        "init" => ("初始化设置", "設定を初期化"),
         "get" => ("读取一个设置值", "設定値を1つ読み取る"),
         "set" => ("写入一个设置值", "設定値を1つ書き込む"),
         "unset" => ("将设置重置为默认值", "設定を既定値に戻す"),
@@ -1484,28 +1515,31 @@ fn localized_command_about(name: &str, locale: locale::Locale) -> Option<&'stati
         "install" => ("安装插件", "プラグインを導入"),
         "verify" => ("验证桌面应用集成", "デスクトップアプリ連携を検証"),
         "help" => ("显示帮助", "ヘルプを表示"),
-        _ => return None,
-    };
-    Some(match locale {
-        locale::Locale::Chinese => chinese,
-        locale::Locale::Japanese => japanese,
-        locale::Locale::English => unreachable!(),
-    })
-}
-
-fn localized_after_help(name: &str, locale: locale::Locale) -> Option<&'static str> {
-    if name == "search-web" {
-        return Some(websearch::help(locale));
+        _ => panic!("missing localized command description for {parent} {name}"),
     }
-    (name == "rdsh").then(|| match locale {
-                locale::Locale::Chinese => "用法：\n  rdsh [profile] [--profile <name>] [--patch <yml>...] [app-args...]\n  rdsh <native-subcommand> ...   (swarm|cloud|adapter-catalog|tokens|prune|search|search-web|rustxng|compact|compaction|doctor|bench|serve|native-web|native-tui|sessions|profiles|skills|logs|guard|compute|desktop|plugins|auth|setup|context|settings|features|provider|subagents|task-outcomes|budget-admission|cost-ledger|question-contracts|answer-applications|instruction-queue|update|worker-scope|dump-config|boot|serial-proxy)\n\n示例：\n  rdsh tui                        启动 tui 配置文件（slim 环境开启，委托给 dsh）\n  rdsh --profile web --patch x.yml 使用叠加层启动 web\n  rdsh dump-config --profile tui  委托 dsh 输出准确配置\n  rdsh tokens ./AGENTS.md         原生估算输入令牌数\n  rdsh auth --import --provider openai-codex   只导入选定提供方\n  rdsh provider list              查看预设、路由和密钥状态\n  rdsh provider add hai --model deepseek-v4-flash   注册 HAI 路由\n  rdsh setup                      首次连接：选择共享、登录流程和后续步骤\n  rdsh search hello --dir .       无 Node 的快速文件搜索\n  rdsh search-web \"rust async\"      通过 SearXNG 网页搜索（无需 API 密钥）\n  rdsh desktop status             检测 Desktop（Electron）应用及其保留配置文件\n  rdsh desktop install            将捆绑 rdsh 插件附加到该配置文件\n  rdsh plugins status             查看配置文件仍缺少哪些必需插件（只读）\n  rdsh plugins install --profile web   升级后补装必需插件\n  rdsh --passthrough tui          不使用 slim 环境；必需的工具隔离仍会启用\n  rdsh --dry-run tui -- --resume abc   显示将执行的命令",
-                locale::Locale::Japanese => "使い方：\n  rdsh [profile] [--profile <name>] [--patch <yml>...] [app-args...]\n  rdsh <native-subcommand> ...   (swarm|cloud|adapter-catalog|tokens|prune|search|search-web|rustxng|compact|compaction|doctor|bench|serve|native-web|native-tui|sessions|profiles|skills|logs|guard|compute|desktop|plugins|auth|setup|context|settings|features|provider|subagents|task-outcomes|budget-admission|cost-ledger|question-contracts|answer-applications|instruction-queue|update|worker-scope|dump-config|boot|serial-proxy)\n\n例：\n  rdsh tui                        tuiプロファイルを起動（slim環境ON、dshへ委譲）\n  rdsh --profile web --patch x.yml オーバーレイ付きでwebを起動\n  rdsh dump-config --profile tui  dshへ正確な設定出力を委譲\n  rdsh tokens ./AGENTS.md         入力トークン数をネイティブで推定\n  rdsh auth --import --provider openai-codex   選択したプロバイダーだけをインポート\n  rdsh provider list              プリセット・経路・キーの状態を確認\n  rdsh provider add hai --model deepseek-v4-flash   HAI経路を登録\n  rdsh setup                      初回接続: 共有の選択、ログイン手順、次のステップ\n  rdsh search hello --dir .       Nodeなしの高速ファイル検索\n  rdsh search-web \"rust async\"      SearXNGによるWeb検索（APIキー不要）\n  rdsh desktop status             Desktop（Electron）アプリと専用プロファイルを検出\n  rdsh desktop install            同プロファイルに同梱rdshプラグインを追加\n  rdsh plugins status             不足している必須プラグインを表示（読み取り専用）\n  rdsh plugins install --profile web   アップグレード後に必須プラグインを補完\n  rdsh --passthrough tui          slim環境なし。必須のツール分離は維持\n  rdsh --dry-run tui -- --resume abc   実行するコマンドを表示",
-                locale::Locale::English => unreachable!(),
-            })
 }
 
-fn localized_arg_help(id: &str, locale: locale::Locale) -> Option<&'static str> {
-    let (chinese, japanese) = match id {
+fn arg_help(command: &str, id: &str) -> Translation {
+    match id {
+        "backend" if command == "native-tui" => (
+            "终端后端：Rust 原生或已安装的 DSH",
+            "端末で使うバックエンド（Rust 内蔵またはインストール済みの DSH）",
+        ),
+        "dsh_profile" if command == "native-tui" => (
+            "native 模式读取模型配置，DSH 模式启动此配置文件",
+            "native ではモデル設定を読み取り、DSH ではこのプロファイルを起動",
+        ),
+        "action" if command == "cost-ledger" => (
+            "操作：declare | report | validate | public | schema",
+            "操作: declare | report | validate | public | schema",
+        ),
+        "force" if command == "on" => (
+            "即使同步脚本的所有者不是自己或其他用户可写，也允许注册",
+            "同期スクリプトの所有者が自分以外、または他のユーザーが書き込み可能でも登録",
+        ),
+        "force" if command == "get" => ("允许复制任何可读文件", "読み取り可能な任意のファイルをコピーできるようにする"),
+        "force" if command == "build" => ("重新解析所有文件", "全ファイルを再解析"),
+        "max" if command == "serial-proxy" => ("最大并发请求数", "同時リクエスト数の上限"),
         "gc_binary" => (
             "固定 Gas City 可执行文件的绝对路径",
             "固定Gas City実行ファイルの絶対パス",
@@ -1549,38 +1583,38 @@ fn localized_arg_help(id: &str, locale: locale::Locale) -> Option<&'static str> 
         "depth" => ("依赖图的遍历深度", "依存グラフの探索深度"),
         "share_file" => (
             "与隔离模型工具共享项目文件（可重复）",
-            "隔離されたモデルツールとプロジェクトファイルを共有（繰り返し可）",
+            "隔離環境のツールと共有するプロジェクトファイルを指定（複数指定可）",
         ),
-        "passthrough" => ("关闭 slim 委托", "slim委譲を無効化"),
-        "dry_run" => ("只显示将要执行的操作", "実行せずに内容を表示"),
+        "passthrough" | "no_slim" => ("禁用 dsh 的 slim 环境", "dsh の slim 環境を無効にする"),
+        "dry_run" => ("只显示将要执行的操作", "処理内容だけを表示し、実行しない"),
         "auto" => (
             "每日自动更新定时器使用；功能开关关闭时不执行任何操作并以 0 退出",
             "毎日の自動更新タイマー用。機能スイッチが無効なら何もせず0で終了",
         ),
-        "slim" => ("强制 slim 委托", "slim委譲を強制"),
-        "no_slim" => ("关闭 slim 委托", "slim委譲を無効化"),
+        "slim" => ("启用 dsh 的 slim 环境", "dsh の slim 環境を有効にする"),
         "patch" => (
             "应用配置叠加层（可重复）",
-            "設定オーバーレイを適用（繰り返し可）",
+            "YAML ファイルの設定を追加で適用（複数指定可）",
         ),
         "profile" => ("要使用的配置文件", "使用するプロファイル"),
         "language" => (
             "rdsh 自身的显示语言：en、zh-CN 或 ja",
-            "rdsh自身の表示言語: en、zh-CN、ja",
+            "rdsh の表示言語（en、zh-CN、ja）",
         ),
         "preview" => ("显示预览字符数", "プレビューする文字数"),
-        "extra" | "args" => ("传递给 dsh 的应用参数", "dshへ渡すアプリ引数"),
+        "extra" => ("配置文件名及传递给 dsh 的参数", "プロファイル名と dsh に渡す引数"),
+        "args" => ("传递给 dsh 的应用参数", "dsh に渡すアプリの引数"),
         "from_default_profile" => ("默认配置文件的来源", "既定プロファイルの由来"),
         "native" => ("在 rdsh 中输出原生配置", "rdshでネイティブ設定を出力"),
-        "files" => ("要估算的文件", "推定するファイル"),
+        "files" => ("要估算的文件", "トークン数を見積もるファイル"),
         "file" => ("要处理的文件", "処理するファイル"),
         "pattern" => ("要搜索的文本", "検索するテキスト"),
         "query" => ("搜索查询", "検索クエリ"),
-        "max_tokens" => ("令牌预算", "トークン予算"),
-        "dir" => ("搜索根目录", "検索ルート"),
-        "max" => ("最大命中数", "最大ヒット数"),
-        "limit" => ("结果上限", "結果上限"),
-        "json" => ("输出机器可读 JSON", "機械可読JSONを出力"),
+        "max_tokens" | "budget" => ("令牌预算", "トークン数の上限"),
+        "dir" => ("搜索根目录", "検索を始めるディレクトリ"),
+        "max" => ("最大命中数", "検索結果の上限"),
+        "limit" => ("结果上限", "表示する件数の上限"),
+        "json" => ("输出机器可读 JSON", "結果を JSON 形式で出力"),
         "check" => (
             "只报告已安装/最新/有可用更新，不下载也不替换",
             "導入済み/最新/更新ありの確認だけを行い、取得も置換もしない",
@@ -1602,71 +1636,71 @@ fn localized_arg_help(id: &str, locale: locale::Locale) -> Option<&'static str> 
             "エンジン: auto（環境変数の後にローカル rustxng）、searxng（rustxngを起動しない）、rustxng",
         ),
         "project" => ("按项目筛选", "プロジェクトで絞り込む"),
-        "tokens" => ("估算会话令牌数", "セッショントークン数を推定"),
+        "tokens" => ("估算会话令牌数", "セッションのトークン数を見積もる"),
         "tail" => ("显示末尾行数", "末尾から表示する行数"),
-        "grep" => ("仅显示匹配文本的行", "一致するテキストの行だけを表示"),
+        "grep" => ("仅显示匹配文本的行", "指定した文字列を含む行だけを表示"),
         "workspace" => ("明确授权的本地工作目录", "明示的に使用するローカル作業ディレクトリ"),
         "dsh_profile" => ("读取模型注册的 DSH 配置文件", "モデル登録を読むDSHプロファイル"),
         "dsh_catalog" => ("pi-ai JSON 模型目录", "pi-aiのJSONモデルカタログディレクトリ"),
         "sdk_dir" => ("官方 SDK 桥接目录", "公式SDKブリッジのディレクトリ"),
         "devin_bin" => ("Devin CLI 可执行文件", "Devin CLIの実行ファイル"),
-        "port" => ("本地监听端口", "ローカル待受ポート"),
+        "port" => ("本地监听端口", "この端末で待ち受けるポート番号"),
         "import" => ("导入选定凭据", "選択した認証情報をインポート"),
         "provider" => ("提供方标识", "プロバイダーID"),
-        "source" => ("凭据来源", "認証情報のソース"),
-        "key_ref" => ("凭据引用名称", "認証情報参照名"),
+        "source" => ("凭据来源", "認証情報の取得元"),
+        "key_ref" => ("凭据引用名称", "認証情報を参照するための名前"),
         "open" => ("打开设置目录", "設定ディレクトリを開く"),
         "preset" => (
             "提供方预设：mistral、hai、sarashina、local-openai、ollama",
-            "プロバイダープリセット: mistral、hai、sarashina、local-openai、ollama",
+            "接続先のプリセット（mistral、hai、sarashina、local-openai、ollama など）",
         ),
         "model" => (
             "要声明的模型标识（可重复）",
-            "宣言するモデルID（繰り返し可）",
+            "登録するモデル ID（複数指定可）",
         ),
         "from_opencode" => (
             "从 OpenCode 读取端点与模型",
-            "OpenCodeからエンドポイントとモデルを読み取る",
+            "OpenCode の設定から接続先の URL とモデルを読み込む",
         ),
         "discover" => (
             "通过 GET /models 获取模型标识",
-            "GET /models からモデルIDを取得",
+            "GET /models でモデル ID を取得",
         ),
-        "base_url" => ("提供方 API 基础 URL", "プロバイダーAPIのベースURL"),
+        "base_url" => ("提供方 API 基础 URL", "プロバイダーの API ベース URL"),
         "name" => ("local-openai 的显示名称", "local-openai の表示名"),
         "key_stdin" => (
             "从标准输入读取一行 API 密钥并保存为引用",
-            "標準入力からAPIキーを1行読み取り参照として保存",
+            "標準入力から API キーを1行読み取り、設定には参照名を保存",
         ),
         "no_key" => (
             "无需密钥的 local-openai 服务",
-            "キー不要のlocal-openaiサーバー",
+            "API キーが不要な local-openai サーバーを使う",
         ),
         "only" => (
             "仅处理这些路由 id 或预设（可重复）",
-            "これらの経路idまたはプリセットだけを対象にする（繰り返し可）",
+            "指定した接続先 ID またはプリセットだけを対象にする（複数指定可）",
         ),
         "no_discover" => (
             "不从端点读取模型清单",
-            "エンドポイントからモデル一覧を取得しない",
+            "接続先からモデルの一覧を取得しない",
         ),
         "input" => (
             "路由内所有模型的输入模态（如 text,image；text 必须包含）",
-            "経路内の全モデルの入力モダリティ（例: text,image。text は必須）",
+            "この接続先の全モデルで受け付ける入力形式（text,image など。text は必須）",
         ),
         "no_probe" => (
             "不读取 Ollama /api/show 的模型能力",
-            "Ollama の /api/show からモデル能力を読まない",
+            "Ollama の /api/show でモデルの対応機能を調べない",
         ),
         "no_auto_import" => (
             "不自动注册检测到的路由",
-            "検出した経路を自動で登録しない",
+            "見つかった接続先を自動登録しない",
         ),
         "effort" => (
             "路由内所有模型的推理强度（如 low,medium,high，或 none）",
-            "経路内の全モデルの推論強度（例: low,medium,high、または none）",
+            "この接続先の全モデルで使う推論レベル（low,medium,high や none など）",
         ),
-        "replace" => ("重写现有路由区块", "既存の経路ブロックを置き換え"),
+        "replace" => ("重写现有路由区块", "登録済みの接続先の設定を上書き"),
         "select" => (
             "允许将来导入 SOURCE:CREDENTIAL（可重复）",
             "SOURCE:CREDENTIAL の今後のインポートを許可（繰り返し可）",
@@ -1691,14 +1725,14 @@ fn localized_arg_help(id: &str, locale: locale::Locale) -> Option<&'static str> 
         "max_body_bytes" => ("请求正文大小上限（字节）", "要求本文の最大バイト数"),
         "rpm" => ("每分钟请求数上限", "1分あたりの要求数の上限"),
 
-        "login" => ("启动提供方登录", "プロバイダーのログインを起動"),
+        "login" => ("启动提供方登录", "プロバイダーへのログインを開始"),
         "yes" => (
             "非交互运行；不自动授权保存密钥",
-            "非対話で実行（キー保存を自動で許可しません）",
+            "対話なしで実行（キーの保存は自動で許可しません）",
         ),
         "web" => (
             "在本机浏览器中打开设置页面",
-            "ローカルブラウザーで設定ページを開く",
+            "この端末のブラウザーで設定画面を開く",
         ),
         "n" => ("迭代次数", "反復回数"),
         "action" | "command" => ("要执行的子命令", "実行するサブコマンド"),
@@ -1706,7 +1740,6 @@ fn localized_arg_help(id: &str, locale: locale::Locale) -> Option<&'static str> 
         "deny" => ("要拒绝的匹配模式", "拒否する一致パターン"),
         "policy_file" => ("结构化 hook 策略文件", "構造化hookポリシーファイル"),
         "reason" => ("拒绝原因", "拒否理由"),
-        "budget" => ("令牌预算", "トークン予算"),
         "force" => ("覆盖现有设置", "既存設定を上書き"),
         "key" => ("设置键", "設定キー"),
         "value" => ("设置值", "設定値"),
@@ -1732,53 +1765,26 @@ fn localized_arg_help(id: &str, locale: locale::Locale) -> Option<&'static str> 
         "help" => ("显示帮助", "ヘルプを表示"),
         "version" => ("显示版本", "バージョンを表示"),
         "subcommand" => ("要显示帮助的子命令", "ヘルプを表示するサブコマンド"),
-        _ => return None,
-    };
-    Some(match locale {
-        locale::Locale::Chinese => chinese,
-        locale::Locale::Japanese => japanese,
-        locale::Locale::English => unreachable!(),
-    })
+        _ => panic!("missing localized argument description for {command} {id}"),
+    }
 }
 
 #[cfg(test)]
 mod cli_catalog_tests {
-    use super::Cli;
-    use clap::Parser;
+    use super::{Cli, NATIVE_FIRST};
+    use clap::{CommandFactory, Parser};
 
-    /// NATIVE_FIRST (used by dsh-shadowed dispatch) and the clap Commands
-    /// enum must never drift apart: a missing name silently delegates a
-    /// native subcommand to dsh instead of running it here.
     #[test]
     fn native_first_matches_subcommands() {
-        use clap::error::ErrorKind;
-        for name in super::NATIVE_FIRST {
-            // Some subcommands require positional args (e.g. `search`), so a
-            // bare-name parse may legitimately fail — but never with
-            // InvalidSubcommand, which is what a missing Commands entry yields.
-            if let Err(e) = Cli::try_parse_from(["rdsh", name]) {
-                assert_ne!(
-                    e.kind(),
-                    ErrorKind::InvalidSubcommand,
-                    "NATIVE_FIRST entry {name:?} has no matching subcommand"
-                );
-            }
-        }
-    }
-
-    /// 逆方向: Commands にある subcommand は必ず NATIVE_FIRST にも要る。
-    /// 抜けていると `dsh <name>` として起動されたとき元 dsh へ逐語委譲され、
-    /// ネイティブ実装が黙って動かなくなる。
-    #[test]
-    fn every_subcommand_is_native_first() {
-        use clap::CommandFactory;
-        for sub in Cli::command().get_subcommands() {
-            let name = sub.get_name();
-            assert!(
-                super::NATIVE_FIRST.contains(&name),
-                "subcommand {name:?} is missing from NATIVE_FIRST"
-            );
-        }
+        let command = Cli::command();
+        let mut commands: Vec<_> = command
+            .get_subcommands()
+            .map(|sub| sub.get_name())
+            .collect();
+        let mut native = NATIVE_FIRST.to_vec();
+        commands.sort_unstable();
+        native.sort_unstable();
+        assert_eq!(commands, native);
     }
 
     #[test]
@@ -1818,66 +1824,87 @@ mod cli_catalog_tests {
             _ => panic!("expected boot"),
         }
     }
-
-    /// The `--help` USAGE line must list every native subcommand: a missing
-    /// name makes the documented surface smaller than the real one.
-    #[test]
-    fn after_help_lists_every_native_subcommand() {
-        use clap::CommandFactory;
-        let mut cmd = Cli::command();
-        // 折り返しで改行が入るため、空白を畳んでから USAGE 行の一覧を読む。
-        let flat = cmd
-            .render_help()
-            .to_string()
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
-        let listed: Vec<&str> = flat
-            .split('(')
-            .find_map(|part| part.split(')').next().filter(|l| l.contains("|prune|")))
-            .expect("USAGE line should list native subcommands")
-            .split('|')
-            .collect();
-        for name in super::NATIVE_FIRST {
-            if *name == "worker-git" {
-                // Internal dashboard bridge is native-first but intentionally hidden from help.
-                continue;
-            }
-            assert!(listed.contains(name), "after_help is missing {name:?}");
-        }
-    }
 }
 
 #[cfg(test)]
 mod cli_tree_tests {
+    use super::{localized_command, NATIVE_FIRST};
+    use crate::locale::Locale;
+
     #[test]
-    fn every_generated_command_and_argument_id_has_a_localized_help_entry() {
-        fn assert_tree(command: &clap::Command, locale: crate::locale::Locale) {
-            assert!(
-                super::localized_command_about(command.get_name(), locale).is_some(),
-                "missing command description for {}",
-                command.get_name()
-            );
-            for arg in command.get_arguments() {
-                assert!(
-                    super::localized_arg_help(arg.get_id().as_str(), locale).is_some(),
-                    "missing argument description for {} in {}",
-                    arg.get_id(),
-                    command.get_name()
-                );
-            }
-            for subcommand in command.get_subcommands() {
-                assert_tree(subcommand, locale);
+    fn root_help_lists_each_public_command_once_in_every_language() {
+        for (locale, fallback) in [
+            (Locale::English, "built-in terminal"),
+            (Locale::Chinese, "内置终端界面"),
+            (Locale::Japanese, "内蔵の端末画面"),
+        ] {
+            let mut command = localized_command(locale);
+            for help in [command.render_help(), command.render_long_help()] {
+                let help = help.to_string();
+                assert!(!help.contains("worker-git"));
+                assert!(!help.contains("<native-subcommand>"));
+                for &name in NATIVE_FIRST {
+                    if name != "worker-git" {
+                        let count = help
+                            .lines()
+                            .filter(|line| line.split_whitespace().next() == Some(name))
+                            .count();
+                        assert_eq!(count, 1, "{locale:?}: {name}");
+                    }
+                }
+                assert!(help.contains(fallback));
+                assert!(help.contains("rdsh setup --web"));
+                assert!(help.contains("rdsh plugins install --recommended=starter"));
             }
         }
+    }
 
-        let mut command = <super::Cli as clap::CommandFactory>::command();
-        command.build();
-        for locale in [
-            crate::locale::Locale::Chinese,
-            crate::locale::Locale::Japanese,
-        ] {
-            assert_tree(&command, locale);
+    #[test]
+    fn provider_help_keeps_detection_and_import_examples_in_every_language() {
+        for locale in [Locale::English, Locale::Chinese, Locale::Japanese] {
+            let help = localized_command(locale)
+                .find_subcommand_mut("provider")
+                .unwrap()
+                .render_long_help()
+                .to_string();
+            assert!(help.contains("rdsh provider detect"));
+            assert!(help.contains("rdsh provider import --dry-run"));
+        }
+    }
+
+    #[test]
+    fn shared_command_names_use_their_parent_for_translation() {
+        for locale in [Locale::Chinese, Locale::Japanese] {
+            let mut command = localized_command(locale);
+            for (name, chinese, japanese) in [
+                (
+                    "doctor",
+                    "检查本地 DSH 安装状态",
+                    "ローカルの DSH のインストール状況を確認",
+                ),
+                ("swarm", "运行 Gas City 诊断", "Gas Cityの診断を実行"),
+                (
+                    "cloud",
+                    "检查所选云端后端是否可用",
+                    "選択したクラウドバックエンドが利用可能か確認",
+                ),
+                ("files", "复制会话声明的文件", "セッションの成果物をコピー"),
+                ("settings", "读取一个设置值", "設定値を1つ読み取る"),
+                ("rustxng", "安装 rustxng", "rustxng をインストール"),
+                ("plugins", "更新捆绑插件", "同梱プラグインを更新"),
+            ] {
+                let expected = if locale == Locale::Chinese {
+                    chinese
+                } else {
+                    japanese
+                };
+                let help = command
+                    .find_subcommand_mut(name)
+                    .unwrap()
+                    .render_help()
+                    .to_string();
+                assert!(help.contains(expected), "{help}");
+            }
         }
     }
 
