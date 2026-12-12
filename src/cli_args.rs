@@ -1255,9 +1255,9 @@ fn localize_command_tree(
 
 fn command_about(parent: &str, name: &str) -> Translation {
     match name {
-        "start" if parent == "swarm" => ("启动 Gas City", "Gas City を起動"),
-        "stop" if parent == "swarm" => ("停止 Gas City", "Gas City を停止"),
-        "init" if parent == "swarm" => ("初始化 Gas City", "Gas City を初期化"),
+        "start" if parent == "swarm" => ("启动 Gas City", "Gas Cityを起動"),
+        "stop" if parent == "swarm" => ("停止 Gas City", "Gas Cityを停止"),
+        "init" if parent == "swarm" => ("初始化 Gas City", "Gas Cityを初期化"),
         "list" if parent == "files" => ("列出会话声明的文件", "セッションの成果物を一覧表示"),
         "get" if parent == "files" => ("复制会话声明的文件", "セッションの成果物をコピー"),
         "update" if parent == "plugins" => ("更新捆绑插件", "同梱プラグインを更新"),
