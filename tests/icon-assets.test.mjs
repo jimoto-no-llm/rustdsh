@@ -18,6 +18,7 @@ for (const command of ["serve", "setup"]) {
       HOME: home,
       USERPROFILE: home,
       DSH_HOME: path.join(home, "dsh"),
+      RDSH_SETUP_OPEN: "0",
       XDG_CONFIG_HOME: home,
       XDG_DATA_HOME: home,
       XDG_CACHE_HOME: home,

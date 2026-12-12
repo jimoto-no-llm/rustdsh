@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Compiled into the rdsh binary (include_str!) so a release install can report and repair a profile without the checkout. plugins/install.sh keeps its own lists; tests/plugin-catalog.test.mjs fails when the two drift.",
+  "note": "Compiled into the rdsh binary (include_str!) so a release install can report and repair a profile without the checkout. plugins/install.sh keeps its own lists, and tests/plugin-catalog.test.mjs fails when the two drift.",
   "starter_profiles": [
     "web",
     "desktop"
@@ -99,7 +99,7 @@
       "id": "llm-native",
       "package": "rdsh-llm-native",
       "bundled": true,
-      "why": "Responses API routes that use the provider's own compaction; registers nothing until a profile configures a route"
+      "why": "Responses API routes using provider compaction, inactive until a profile configures a route"
     },
     {
       "id": "translation",
@@ -137,7 +137,7 @@
       "id": "subagent-route",
       "package": "rdsh-subagent-route",
       "bundled": true,
-      "why": "pick the provider, model and effect new child agents start with"
+      "why": "pick the provider, model, and reasoning effort new child agents start with"
     },
     {
       "id": "sound",
