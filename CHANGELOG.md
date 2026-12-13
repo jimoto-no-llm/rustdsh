@@ -5,6 +5,8 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-13
+
 ### Fixed
 
 - 自動導入が作る利用者専用 runtime の manifest に、修正版の `undici 8.12.3`、

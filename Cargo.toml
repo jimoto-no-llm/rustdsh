@@ -1,6 +1,6 @@
 [package]
 name = "rdsh"
-version = "0.17.0"
+version = "0.17.1"
 edition = "2021"
 rust-version = "1.85"
 description = "Rust CLI for AI agents in the terminal or browser, with DeepSeek Harness profile and plugin support"
