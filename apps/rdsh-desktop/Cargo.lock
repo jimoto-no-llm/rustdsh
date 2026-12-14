@@ -4409,7 +4409,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "env_logger",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "gpui",
  "hmac 0.12.1",
  "hmac 0.13.0",
