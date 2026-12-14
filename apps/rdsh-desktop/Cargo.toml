@@ -28,7 +28,7 @@ tungstenite = "0.30"
 [target.'cfg(target_os = "linux")'.dependencies]
 # Wayland keeps the Linux dependency surface small; the X11 backend additionally
 # needs the xkbcommon-x11 development symlink at link time.
-gpui = { version = "0.2.2", default-features = false, features = ["wayland", "font-kit"] }
+gpui = { version = "0.3.0", default-features = false, features = ["wayland", "font-kit"] }
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 gpui = "0.2.2"
