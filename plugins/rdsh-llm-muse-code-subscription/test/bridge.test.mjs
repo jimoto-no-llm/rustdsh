@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { stat, mkdtemp, writeFile, rm } from "node:fs/promises";
-import { EXPECTED_SCHEMA_FINGERPRINT } from "@muse-code/sdk/dist/src/fingerprint.js";
 import { runMuse } from "../muse.mjs";
 import { runWorker } from "../runner.mjs";
 import { MuseSubscriptionAdapter, apply } from "../index.js";
@@ -19,7 +18,7 @@ import {
   validateRequest,
 } from "../protocol.mjs";
 import { catalog } from "./catalog.mjs";
-import { checkServedFingerprint } from "@muse-code/sdk";
+import { EXPECTED_SCHEMA_FINGERPRINT, checkServedFingerprint } from "@muse-code/sdk";
 
 const previousHome = process.env.DSH_HOME,
   previousLanguage = process.env.RDSH_LANG;
