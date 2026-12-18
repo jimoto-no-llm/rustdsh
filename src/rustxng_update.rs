@@ -1644,8 +1644,8 @@ mod tests {
     #[test]
     fn url_allowlist_keeps_downloads_on_github_over_https() {
         let ok = [
-            "https://api.github.com/repos/sahenjp/RustXNG/releases/latest",
-            "https://github.com/sahenjp/RustXNG/releases/download/v1.0.0/x",
+            "https://api.github.com/repos/RustXNG/RustXNG/releases/latest",
+            "https://github.com/RustXNG/RustXNG/releases/download/v1.0.0/x",
             "https://objects.githubusercontent.com/abc",
             "https://release-assets.githubusercontent.com/a/b",
         ];
@@ -1666,7 +1666,7 @@ mod tests {
             assert!(!allowed_url(url), "{url}");
         }
         assert!(allowed_asset_url(
-            "https://github.com/sahenjp/RustXNG/releases/download/v1.0.0/rustxng-v1.0.0-x"
+            "https://github.com/RustXNG/RustXNG/releases/download/v1.0.0/rustxng-v1.0.0-x"
         ));
         assert!(!allowed_asset_url(
             "https://github.com/other/repo/releases/download/v1/x"
@@ -1675,7 +1675,7 @@ mod tests {
             "https://objects.githubusercontent.com/x"
         ));
         assert!(!allowed_asset_url(
-            "https://github.com/sahenjp/RustXNG/releases/download/../../x"
+            "https://github.com/RustXNG/RustXNG/releases/download/../../x"
         ));
     }
 
