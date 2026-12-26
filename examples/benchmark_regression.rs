@@ -1003,7 +1003,7 @@ fn compare(
         && candidate_ms > 0.0
         && baseline_ms.is_finite()
         && baseline_ms > 0.0)
-        .then(|| candidate_ms / baseline_ms)
+        .then_some(candidate_ms / baseline_ms)
         .filter(|ratio| ratio.is_finite());
     let delta_percent = ratio.map(|ratio| (ratio - 1.0) * 100.0);
     // Ratios are binary floats, so a run sitting exactly on the budget can land

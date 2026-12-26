@@ -126,7 +126,7 @@ impl UsageStats {
     }
     pub fn cache_hit_rate(&self) -> Option<f64> {
         (self.cache_input_tokens > 0)
-            .then(|| self.cache_read_tokens as f64 / self.cache_input_tokens as f64 * 100.0)
+            .then_some(self.cache_read_tokens as f64 / self.cache_input_tokens as f64 * 100.0)
     }
 }
 #[cfg(test)]
