@@ -783,7 +783,7 @@ pub fn cmd_stop(locale: crate::locale::Locale) -> Result<()> {
 /// GitHub repository that publishes the rustxng release binaries. rustxng
 /// stays a separate AGPL-3.0 program: this downloads a release asset only.
 /// Its source is never vendored or linked (see the module docs above).
-const INSTALL_REPO: &str = "sahenjp/RustXNG";
+const INSTALL_REPO: &str = "RustXNG/RustXNG";
 
 /// The release asset suffix that matches the running host. An unknown host
 /// yields a placeholder no asset matches, so the error can list what exists.
