@@ -3,21 +3,19 @@
 A published rustdsh release only reaches an installation when something runs
 [sync-dsh.sh](../sync-dsh.sh): it checks the release channel, verifies the
 archive against the digests pinned in
-[`release-digests.tsv`](../release-digests.tsv), installs the binary, verifies
-it and rolls back on any failure. The repository ships
-[`systemd/rdsh-sync.service`](../systemd/rdsh-sync.service) and
-[`systemd/rdsh-sync.timer`](../systemd/rdsh-sync.timer) so that check also
-happens on its own, once a day — but they are templates: the service names the
-machine its `ExecStart` was written on, and nothing installed or enabled them.
+[`release-digests.tsv`](../release-digests.tsv), tests `rdsh --version`, swaps
+the binary atomically with a `.prev` backup, and rolls back on any failure. The
+repository ships [`systemd/rdsh-sync.service`](../systemd/rdsh-sync.service) and
+[`systemd/rdsh-sync.timer`](../systemd/rdsh-sync.timer) as portable unit
+templates; run `rdsh update auto on` to install and enable units tailored to
+your host.
 
 The pinned digests are the gate: a release that is not pinned on `main` cannot be
 installed or auto-updated however long it has been published, and the daily run
-keeps reporting the previous release as latest. The `pin-release-digests`
-workflow opens that pull request as soon as a stable release is published, so
-merge it — or run `python3 scripts/pin-release-digests.py vX.Y.Z` — before
-announcing the release. `install.ps1` reads the Windows ledger
-(`release-digests-windows.tsv`) the same way. See [RELEASING.md](RELEASING.md)
-and [PROJECT-SETUP.md](PROJECT-SETUP.md).
+keeps reporting the previous release as latest. `install.ps1` reads the Windows
+ledger (`release-digests-windows.tsv`) the same way. For release publication and
+digest-pinning procedures, see [RELEASING.md](RELEASING.md) and
+[PROJECT-SETUP.md](PROJECT-SETUP.md).
 
 `rdsh update auto` writes those units for *this* machine and hands them to the
 user's systemd instance.
@@ -126,9 +124,10 @@ Two switches stop it:
 
 ## What it does not do
 
-- It does not update anything itself: the daily run is `sync-dsh.sh`, with the
-  digest pinning, downgrade refusal, verification and rollback described in
-  [RELEASING.md](RELEASING.md).
+- It does not update anything itself: the daily run is `sync-dsh.sh`, which
+  enforces digest pinning against `release-digests.tsv`, refuses automatic
+  downgrades, verifies the staged binary with `--version`, and rolls back to
+  `.prev` on failure.
 - It does not touch the installed binary, the DSH tree or the profile: those
   remain the sync script's job, and it still runs safely (nice 19, idle IO)
   under load.
