@@ -319,8 +319,8 @@ fn main() {
     logger.init();
     log::info!("rdsh-desktop {} starting", env!("CARGO_PKG_VERSION"));
 
-    Application::new().run(|cx: &mut App| {
-        cx.open_window(options, |window, cx| {
+    gpui_platform::application().run(|cx: &mut App| {
+        let opening = cx.open_window(options, |window, cx| {
             let bounds = window.bounds();
             log::info!(
                 "window opened: x={:?} y={:?} w={:?} h={:?}",
@@ -330,10 +330,14 @@ fn main() {
                 bounds.size.height
             );
             cx.new(app::DesktopApp::new)
+        });
+        // Dropping the task cancels the window, so it is awaited to completion.
+        cx.spawn(async move |cx| {
+            opening.await.expect("open the rdsh window");
+            cx.update(|cx| cx.activate(true));
+            log::info!("window activated");
         })
-        .expect("open the rdsh window");
-        cx.activate(true);
-        log::info!("window activated");
+        .detach();
     });
 }
 

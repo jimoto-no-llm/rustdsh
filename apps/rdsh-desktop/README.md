@@ -277,9 +277,5 @@ RDSH_DESKTOP_UPDATE_CHECK=0 in webui.env disables the background update check.
 
 - The window needs a GPU-backed Wayland session; every headless mode above runs
   without a display.
-- xattr is vendored: gpui_http_client pins xattr 0.2.3, which no longer compiles
-  on current Linux toolchains. vendor/xattr implements the 0.2 API the
-  dependency uses (see NOTICE.md).
-- proc-macro-error2 2.0.1 is vendored with a public `proc_macro` declaration to
-  fix Rust's future-incompatibility warning in GPUI's stacksafe-macro dependency.
-  See vendor/proc-macro-error2/NOTICE.md for provenance and the exact change.
+- vendor/xattr and vendor/proc-macro-error2 patched dependencies of GPUI 0.2.
+  GPUI 0.3 uses neither crate, so the build no longer references them.

@@ -2,7 +2,7 @@
 name = "rdsh-desktop"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.95"
 description = "Native (GPUI) desktop shell for rdsh: dashboard design, rdsh-speed data, no Electron or Node"
 license = "MIT"
 publish = false
@@ -17,6 +17,7 @@ path = "src/main.rs"
 [dependencies]
 anyhow = "1.0"
 env_logger = "0.11"
+getrandom = "0.4"
 log = "0.4"
 hmac = "0.13"
 serde = { version = "1.0", features = ["derive"] }
@@ -29,12 +30,13 @@ tungstenite = "0.30"
 # Wayland keeps the Linux dependency surface small; the X11 backend additionally
 # needs the xkbcommon-x11 development symlink at link time.
 gpui = { version = "0.3.0", default-features = false, features = ["wayland", "font-kit"] }
+gpui_platform = { version = "0.3.0", default-features = false, features = ["wayland", "font-kit"] }
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
-gpui = "0.2.2"
+gpui = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["font-kit"] }
 
 [dev-dependencies]
-getrandom = "0.4"
 legacy-hmac = { package = "hmac", version = "0.12" }
 legacy-sha2 = { package = "sha2", version = "0.10" }
 
@@ -53,12 +55,3 @@ opt-level = 3
 opt-level = 3
 lto = "thin"
 strip = true
-
-# `zed-async-tar` (through `gpui_http_client`) pins `xattr` 0.2.3, which no longer
-# compiles on current Linux toolchains and has no fixed 0.2-compatible release.
-# The vendored shim implements the 0.2 API the dependency actually uses.
-[patch.crates-io]
-xattr = { path = "vendor/xattr" }
-# stacksafe-macro (through GPUI) uses 2.0.1, whose private proc_macro re-export
-# triggers Rust's future-incompatibility lint. Keep the fix local and audited.
-proc-macro-error2 = { path = "vendor/proc-macro-error2" }

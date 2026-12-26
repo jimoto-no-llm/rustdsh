@@ -1799,9 +1799,9 @@ impl DesktopApp {
                 return;
             };
             window
-                .update(cx, |_view, window, _cx| {
+                .update(cx, |_view, window, cx| {
                     if window.is_window_active() {
-                        window.focus(&composer);
+                        window.focus(&composer, cx);
                     }
                 })
                 .ok();
@@ -2318,7 +2318,7 @@ impl Render for DesktopApp {
                     .text_size(theme::meta_size())
                     .cursor(CursorStyle::IBeam)
                     .on_click(cx.listener(|this, _event, window, cx| {
-                        this.filter_focus.focus(window);
+                        this.filter_focus.focus(window, cx);
                         cx.notify();
                     }))
                     .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
@@ -2334,7 +2334,7 @@ impl Render for DesktopApp {
                             "enter" => this.select_first_match(),
                             "escape" => {
                                 this.filter.clear();
-                                this.focus.focus(window);
+                                this.focus.focus(window, cx);
                             }
                             "backspace" => this.filter.delete_backward(),
                             "delete" => this.filter.delete_forward(),
@@ -2343,7 +2343,7 @@ impl Render for DesktopApp {
                             "left" => this.filter.moved(Motion::Left),
                             "right" => this.filter.moved(Motion::Right),
                             "a" if command => this.filter.select_all(),
-                            "k" if command => this.focus.focus(window),
+                            "k" if command => this.focus.focus(window, cx),
                             "n" if command => this.new_conversation(),
                             _ => {
                                 if let Some(text) = &keystroke.key_char {
@@ -2575,7 +2575,7 @@ impl Render for DesktopApp {
                                                             let current = title.clone();
                                                             move |this, _event, window, cx| {
                                                                 this.begin_rename(&id, &current);
-                                                                window.focus(&this.rename_focus);
+                                                                window.focus(&this.rename_focus, cx);
                                                                 cx.notify();
                                                             }
                                                         })),
@@ -3327,7 +3327,7 @@ impl Render for DesktopApp {
             .border_1()
             .border_color(theme::border())
             .on_click(cx.listener(|this, _event, window, cx| {
-                this.focus.focus(window);
+                this.focus.focus(window, cx);
                 cx.notify();
             }))
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
@@ -3389,7 +3389,7 @@ impl Render for DesktopApp {
                     "end" => this.editor.moved(Motion::End),
                     "a" if command => this.editor.select_all(),
                     "k" if command => {
-                        this.focus.focus(window);
+                        this.focus.focus(window, cx);
                         changed = true;
                     }
                     "n" if command => {
