@@ -27,7 +27,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "typescript": "7.1.2"
   },
   "overrides": {
