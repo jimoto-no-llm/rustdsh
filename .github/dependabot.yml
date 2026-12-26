@@ -27,7 +27,6 @@ updates:
       - /plugins/rdsh-web-search-searxng
       - /plugins/workflow-board
       - /scripts/headless-runtime/runtime/plugins/rdsh-session-cleanup
-      - /tools/blue-purple
     schedule:
       interval: weekly
       day: monday
@@ -70,12 +69,6 @@ updates:
     commit-message:
       prefix: chore(deps)
     open-pull-requests-limit: 5
-    # Cargo.toml declares rust-version = 1.85 and CI checks it with that
-    # toolchain. sha2 0.11.1 raised its own MSRV to 1.88, so that bump has to
-    # arrive together with a deliberate MSRV increase, not as a routine update.
-    ignore:
-      - dependency-name: "sha2"
-        versions: [">= 0.11.1"]
   - package-ecosystem: cargo
     directory: /apps/rdsh-desktop
     schedule:
@@ -148,14 +141,6 @@ updates:
       dsh-runtime:
         patterns:
           - "@deepseek-ai/dsh-*"
-    schedule:
-      interval: weekly
-      day: monday
-    commit-message:
-      prefix: chore(deps)
-    open-pull-requests-limit: 5
-  - package-ecosystem: npm
-    directory: /media/rdsh-intro
     schedule:
       interval: weekly
       day: monday
