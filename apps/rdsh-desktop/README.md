@@ -157,7 +157,9 @@ rdsh-desktop --serve-web --port 8790
 ~~~
 
 It binds 127.0.0.1 only, prints a URL carrying a random token, and rejects
-requests without that token. The page shows project groups, the conversation,
+requests without that token. The Host header must be 127.0.0.1 or localhost with
+the served port, and a browser Origin must match it, so a tunnel has to keep the
+same port number. The page shows project groups, the conversation,
 streaming text, tool and reasoning rows, the model chip and pending approvals or
 questions. Live updates arrive over Server-Sent Events, and the page raises
 browser notifications when an approval or question arrives, and when a run
