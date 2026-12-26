@@ -120,7 +120,11 @@ pub(super) fn clean(text: &str) -> String {
         if c == '\t' {
             out.push_str("    ");
         } else if c == '\n'
-            || (!c.is_control() && !matches!(c, '\u{2028}' | '\u{2029}' | '\u{202e}'))
+            || (!c.is_control()
+                && !matches!(
+                    c,
+                    '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+                ))
         {
             out.push(c);
         }

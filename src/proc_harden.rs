@@ -42,7 +42,12 @@ pub(crate) unsafe fn mark_cloexec_from_async_signal_safe(first_fd: u32) {
     {
         let _ = rdsh_cloexec_from_c(first_fd);
     }
-    #[cfg(not(rdsh_has_c))]
+    #[cfg(all(target_os = "linux", not(rdsh_has_c)))]
+    {
+        // CLOSE_RANGE_CLOEXEC = 1 << 2; ignore ENOSYS/EINVAL on older kernels.
+        let _ = libc::syscall(libc::SYS_close_range, first_fd, u32::MAX, 4u32);
+    }
+    #[cfg(all(not(target_os = "linux"), not(rdsh_has_c)))]
     {
         let _ = first_fd;
     }

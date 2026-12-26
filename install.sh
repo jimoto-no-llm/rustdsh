@@ -561,7 +561,8 @@ replace_plugin_tree() {
     rm -rf "$stage"
     return 1
   fi
-  rm -rf "$stage"
+  rm -rf "$stage" || echo "warning: old plugins left at $stage" >&2
+  return 0
 }
 
 install_release_binary() {

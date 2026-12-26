@@ -349,7 +349,7 @@ async function serverFixture(t, config = {}) {
     webServer: { register(route) { routes.set(route.path, route.handler); return () => routes.delete(route.path); } } };
   const dispose = apply(ctx, config);
   t.after(async () => { dispose?.(); os.homedir = originalHome; syncBuiltinESMExports(); await rm(root, { recursive: true, force: true }); });
-  const setState = async (value) => writeFile(path.join(directory, 'update-state.json'), JSON.stringify(value));
+  const setState = async (value) => writeFile(path.join(directory, 'update-state.json'), JSON.stringify(value), { mode: 0o600 });
   const setDshCache = async (value) => {
     const cache = path.join(root, '.cache/rdsh-desktop/update-check.json');
     await mkdir(path.dirname(cache), { recursive: true });

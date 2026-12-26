@@ -6,7 +6,7 @@ For component-specific commands, see [plugins](plugins.md), [desktop apps](deskt
 
 ## Environment setup and PR checks
 
-Run [scripts/dev-setup.sh](../scripts/dev-setup.sh) to inspect local tool versions (`git >= 2.38`, Rust `>= 1.85` with `rustfmt` and `clippy`, `node >= 22`, `npm`, `python3 >= 3.11`, and `zstd`, `gh`, `shellcheck` when installed), configure local `.githooks`, and optionally install `dashboard/node_modules`:
+Run [scripts/dev-setup.sh](../scripts/dev-setup.sh) to inspect local tool versions (`git >= 2.38`, Rust `>= 1.88` with `rustfmt` and `clippy`, `node >= 22`, `npm`, `python3 >= 3.11`, and `zstd`, `gh`, `shellcheck` when installed), configure local `.githooks`, and optionally install `dashboard/node_modules`:
 
 ```sh
 sh scripts/dev-setup.sh --check

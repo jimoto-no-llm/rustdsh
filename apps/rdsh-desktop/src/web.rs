@@ -81,6 +81,8 @@ pub fn serve_page_with(token: &str, update: Option<&Value>) -> String {
     if newest.is_empty() {
         return page;
     }
+    let newest = escape_html(newest);
+    let active = escape_html(active);
     page = page.replace(
         "<div class=\"banner update-notice\" id=\"update-notice\">",
         "<div class=\"banner update-notice show\" id=\"update-notice\">",
@@ -99,6 +101,21 @@ pub fn serve_page_with(token: &str, update: Option<&Value>) -> String {
     );
     page = page.replace("<title>", &format!("<title>dsh {newest} が利用可能 — "));
     page
+}
+
+fn escape_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------
@@ -359,8 +376,11 @@ fn generate_token() -> anyhow::Result<String> {
     // fresh random token, which is what a plain CLI launch wants.
     if let Ok(pinned) = std::env::var("RDSH_DESKTOP_WEB_TOKEN") {
         let pinned = pinned.trim();
+        // Restrict to JS/URL-safe characters because the token is embedded inside a JS string literal.
         let usable = (16..=128).contains(&pinned.len())
-            && pinned.chars().all(|character| character.is_ascii_graphic());
+            && pinned
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
         if usable {
             return Ok(pinned.to_string());
         }
@@ -368,7 +388,13 @@ fn generate_token() -> anyhow::Result<String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes)
         .map_err(|error| anyhow::anyhow!("OS random source failed: {error}"))?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    for b in &mut bytes {
+        // SAFETY: `b` points to a uniquely borrowed stack byte.
+        unsafe { std::ptr::write_volatile(b, 0) };
+    }
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+    Ok(hex)
 }
 
 fn now_millis() -> u64 {

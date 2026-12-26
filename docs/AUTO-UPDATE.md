@@ -3,8 +3,9 @@
 A published rustdsh release only reaches an installation when something runs
 [sync-dsh.sh](../sync-dsh.sh): it checks the release channel, verifies the
 archive against the digests pinned in
-[`release-digests.tsv`](../release-digests.tsv), tests `rdsh --version`, swaps
-the binary atomically with a `.prev` backup, and rolls back on any failure. The
+[`release-digests.tsv`](../release-digests.tsv), tests `rdsh --version` on the
+staged binary before swapping it into place (keeping the previous binary as
+`rdsh.prev` for manual rollback), and rolls back the DSH npm tree on failure. The
 repository ships [`systemd/rdsh-sync.service`](../systemd/rdsh-sync.service) and
 [`systemd/rdsh-sync.timer`](../systemd/rdsh-sync.timer) as portable unit
 templates; run `rdsh update auto on` to install and enable units tailored to
@@ -126,8 +127,9 @@ Two switches stop it:
 
 - It does not update anything itself: the daily run is `sync-dsh.sh`, which
   enforces digest pinning against `release-digests.tsv`, refuses automatic
-  downgrades, verifies the staged binary with `--version`, and rolls back to
-  `.prev` on failure.
+  downgrades, verifies the staged binary with `--version` before swapping
+  (keeping `rdsh.prev` for manual rollback), and rolls back the DSH npm tree on
+  failure.
 - It does not touch the installed binary, the DSH tree or the profile: those
   remain the sync script's job, and it still runs safely (nice 19, idle IO)
   under load.

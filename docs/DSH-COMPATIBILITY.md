@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 初回インストーラ自動導入（`install.sh` / `install.ps1`） | `0.2.2-rc.5` | 利用者専用 runtime に固定し、既知脆弱性 4 件を `overrides` で補正 |
 | Rust の保護付きツール委譲（`--share-file` 等） | 監査済み 12 版（下表） | バージョン名だけでなく入口とツール本体の SHA-256 バイト列を照合 |
-| Dashboard のプロジェクト固定更新 | `0.2.0-rc.2` | `dashboard/release-artifacts.mjs` が管理する別契約 |
+| Dashboard のプロジェクト固定更新 | `0.2.0-rc.2` / `0.2.2-rc.5` | `dashboard/release-artifacts.mjs` が管理する別契約 |
 
 | 機能 | 版・条件 | 根拠 |
 | --- | --- | --- |
