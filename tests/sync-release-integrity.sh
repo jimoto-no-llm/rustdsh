@@ -689,6 +689,77 @@ scenario_self_update() {
   ok "--check-only leaves the copy as it is"
 }
 
+# musl ldd answers on stderr with a non-zero status; the updater must still
+# pick the static archive instead of the glibc one.
+scenario_musl_host() {
+  if [ "$(uname -s)/$(uname -m)" != "Linux/x86_64" ]; then
+    ok "musl detection is Linux/x86_64 only, scenario skipped"
+    return 0
+  fi
+  make_stub "$PKG/good" good
+  make_archive "$PKG/good" "$TEST_ROOT/good.tar.gz"
+  stage_release "$TEST_ROOT/good.tar.gz"
+  write_manifest "$(sum_file "$TEST_ROOT/good.tar.gz")"
+  reset_prefix
+  BASE="file://$REL"
+  printf '#!/bin/sh\necho "musl libc (x86_64)" >&2\nexit 1\n' >"$SHIM/ldd"
+  chmod +x "$SHIM/ldd"
+  run_sync "$LOGS/musl-host.log" fixture 1
+  rm -f "$SHIM/ldd"
+  if ! grep -q '/download/v9\.9\.9/rdsh-linux-x64-musl\.tar\.gz' "$CURL_LOG" \
+    || [ ! -x "$OUT/bin/rdsh" ]; then
+    show "$LOGS/musl-host.log"
+    fail "a musl host did not install the musl archive"
+    return 0
+  fi
+  ok "a musl host picks the musl archive"
+}
+
+# The staged copy beside the installed binary must run before it replaces it.
+# The stub fails only under its staging name, as a noexec or broken copy would.
+scenario_atomic_swap() {
+  mkdir -p "$PKG/staged-fail"
+  cat >"$PKG/staged-fail/rdsh" <<'STUB_EOF'
+#!/bin/sh
+case "$0" in */.rdsh.new.*) exit 1 ;; esac
+echo "rdsh stub staged-fail"
+STUB_EOF
+  chmod +x "$PKG/staged-fail/rdsh"
+  make_archive "$PKG/staged-fail" "$TEST_ROOT/staged-fail.tar.gz"
+  stage_release "$TEST_ROOT/staged-fail.tar.gz"
+  write_manifest "$(sum_file "$TEST_ROOT/staged-fail.tar.gz")"
+  reset_prefix
+  printf '#!/bin/sh\necho "rdsh 9.0.0"\n' >"$OUT/bin/rdsh"
+  chmod +x "$OUT/bin/rdsh"
+  cp "$OUT/bin/rdsh" "$TEST_ROOT/before-rdsh"
+  rm -f "$HOME_DIR/.local/share/rdsh/update-state.json"
+  BASE="file://$REL"
+  run_sync "$LOGS/swap-fail.log" fixture 1
+  if ! cmp -s "$OUT/bin/rdsh" "$TEST_ROOT/before-rdsh" \
+    || ! grep -q "rdsh release install failed; binaries untouched" "$LOGS/swap-fail.log" \
+    || [ -e "$HOME_DIR/.local/share/rdsh/update-state.json" ] \
+    || [ -n "$(find "$OUT/bin" -name '.rdsh.new.*')" ]; then
+    show "$LOGS/swap-fail.log"
+    fail "a staged binary that cannot run still changed the install"
+    return 0
+  fi
+  ok "a staged binary that cannot run leaves the installed one in place"
+
+  make_stub "$PKG/good" good
+  make_archive "$PKG/good" "$TEST_ROOT/good.tar.gz"
+  stage_release "$TEST_ROOT/good.tar.gz"
+  write_manifest "$(sum_file "$TEST_ROOT/good.tar.gz")"
+  run_sync "$LOGS/swap-ok.log" fixture 1
+  if ! cmp -s "$OUT/bin/rdsh" "$PKG/good/rdsh" \
+    || ! cmp -s "$OUT/bin/rdsh.prev" "$TEST_ROOT/before-rdsh" \
+    || [ -n "$(find "$OUT/bin" -name '.rdsh.new.*')" ]; then
+    show "$LOGS/swap-ok.log"
+    fail "a successful swap did not keep the previous binary"
+    return 0
+  fi
+  ok "a successful swap keeps the previous binary as rdsh.prev"
+}
+
 scenario_static() {
   if ! grep -q "^RELEASE_DIGESTS_URL=\"$REGISTRY_URL\"\$" "$REPO/sync-dsh.sh"; then
     fail "digest registry URL is not the canonical literal"
@@ -710,7 +781,7 @@ scenario_static() {
   ok "digest registry origin is a fixed literal and archives are version-pinned"
 }
 
-for name in hostile pinned http redirect registry_unreachable registry_invalid unpinned downgrade tree_opt tree_override tree_unmanaged tree_unmanaged_preserved tree_missing self_update static; do
+for name in hostile pinned http redirect registry_unreachable registry_invalid unpinned downgrade tree_opt tree_override tree_unmanaged tree_unmanaged_preserved tree_missing self_update musl_host atomic_swap static; do
   case "$SCENARIOS" in
     all | *"$name"*) "scenario_$name" ;;
   esac

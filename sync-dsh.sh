@@ -211,14 +211,25 @@ sandboxed_regress() {
   rm -rf "$sb"
   return $rc
 }
+is_musl_host() {
+  # Musl-based Linux (Alpine, ...) cannot run the glibc build at all.
+  # musl ldd reports its version on stderr, so both streams are inspected.
+  if [ -e /lib/ld-musl-x86_64.so.1 ] || [ -e /lib/ld-musl-aarch64.so.1 ]; then
+    return 0
+  fi
+  if command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; then
+    return 0
+  fi
+  return 1
+}
 rdsh_release_asset() {
   # Print the prebuilt asset name for this host (musl on Linux/x86_64 when
-  # RDSH_MUSL=1 or glibc < 2.34); fail when no binary exists.
+  # RDSH_MUSL=1, on musl hosts, or glibc < 2.34); fail when no binary exists.
   os="$(uname -s 2>/dev/null || echo unknown)"
   arch="$(uname -m 2>/dev/null || echo unknown)"
   case "$os/$arch" in
     Linux/x86_64)
-      if [ "${RDSH_MUSL:-0}" = 1 ]; then echo "rdsh-linux-x64-musl.tar.gz"; return 0; fi
+      if [ "${RDSH_MUSL:-0}" = 1 ] || is_musl_host; then echo "rdsh-linux-x64-musl.tar.gz"; return 0; fi
       gv="$(ldd --version 2>/dev/null | head -n 1 | grep -oE "[0-9]+\.[0-9]+(\.[0-9]+)?" | tail -n 1)"
       if [ -n "$gv" ] && awk -v a="$gv" -v b="2.34" 'BEGIN { n=split(a,aa,"."); m=split(b,bb,"."); k=(n>m?n:m); for(i=1;i<=k;i++){x=(aa[i]==""?0:aa[i]); y=(bb[i]==""?0:bb[i]); if(x<y) exit 0; if(x>y) exit 1;} exit 1; }'; then
         echo "rdsh-linux-x64-musl.tar.gz"
@@ -387,6 +398,25 @@ fetch_rdsh_release() {
   rc=$?
   rm -rf "$tmpd"
   return $rc
+}
+install_rdsh_binary() {
+  # Replace $2 with $1 only after the copy beside $2 runs; $2 never goes missing.
+  # The replaced binary stays at $2.prev for manual rollback.
+  _staged="$(mktemp "$(dirname "$2")/.rdsh.new.XXXXXX")" || return 1
+  if ! install -m755 "$1" "$_staged" || ! "$_staged" --version >/dev/null 2>&1; then
+    log "new rdsh binary failed to run from $(dirname "$2")"
+    rm -f "$_staged"
+    return 1
+  fi
+  if [ -f "$2" ] && ! { rm -f "$2.prev" && cp -p "$2" "$2.prev"; }; then
+    log "cannot back up $2"
+    rm -f "$_staged"
+    return 1
+  fi
+  if ! mv -f "$_staged" "$2"; then
+    rm -f "$_staged"
+    return 1
+  fi
 }
 NPM=""
 for cand in "${NPM_BIN:-}" "$HOME/.local/bin/npm" "$NODEBIN/npm" "$(command -v npm 2>/dev/null)"; do
@@ -594,8 +624,8 @@ if [ "$FROM_SOURCE" = 1 ]; then
     elif ! command -v cargo >/dev/null 2>&1; then
       log "cargo not found; pulled but not rebuilt"
     elif (cd "$REPO" && lowprio_run cargo build --release >> "$LOGDIR/sync.log" 2>&1) \
-      && sandboxed_regress "$REPO/target/release/rdsh"; then
-      install -m755 "$REPO/target/release/rdsh" "$PREFIX_BIN/rdsh"
+      && sandboxed_regress "$REPO/target/release/rdsh" \
+      && install_rdsh_binary "$REPO/target/release/rdsh" "$PREFIX_BIN/rdsh"; then
       if "$PREFIX_BIN/dsh" doctor 2>&1 | grep -q "rdsh"; then
         TMP="$PREFIX_BIN/.dsh.new.$$"
         install -m755 "$PREFIX_BIN/rdsh" "$TMP" && mv -f "$TMP" "$PREFIX_BIN/dsh"
@@ -603,7 +633,7 @@ if [ "$FROM_SOURCE" = 1 ]; then
       write_state "rdsh-source" "$LOCAL" "$REMOTE"
       log "rdsh updated OK: $REMOTE (source build, regress passed, binaries refreshed)"
     else
-      log "rdsh build/regress failed; binaries untouched"
+      log "rdsh build/regress/install failed; binaries untouched"
     fi
   fi
 else
@@ -624,13 +654,16 @@ else
     else
       OLD_RDSH="$("$PREFIX_BIN/rdsh" --version 2>/dev/null || echo unknown)"
       NEW_RDSH="$("$NEWBIN" --version 2>/dev/null || echo unknown)"
-      install -m755 "$NEWBIN" "$PREFIX_BIN/rdsh"
-      if "$PREFIX_BIN/dsh" doctor 2>&1 | grep -q "rdsh"; then
-        TMP="$PREFIX_BIN/.dsh.new.$$"
-        install -m755 "$PREFIX_BIN/rdsh" "$TMP" && mv -f "$TMP" "$PREFIX_BIN/dsh"
+      if ! install_rdsh_binary "$NEWBIN" "$PREFIX_BIN/rdsh"; then
+        log "rdsh release install failed; binaries untouched"
+      else
+        if "$PREFIX_BIN/dsh" doctor 2>&1 | grep -q "rdsh"; then
+          TMP="$PREFIX_BIN/.dsh.new.$$"
+          install -m755 "$PREFIX_BIN/rdsh" "$TMP" && mv -f "$TMP" "$PREFIX_BIN/dsh"
+        fi
+        write_state "rdsh-release" "$OLD_RDSH" "$NEW_RDSH"
+        log "rdsh updated OK via release binary ($NEW_RDSH; regress passed, binaries refreshed)"
       fi
-      write_state "rdsh-release" "$OLD_RDSH" "$NEW_RDSH"
-      log "rdsh updated OK via release binary ($NEW_RDSH; regress passed, binaries refreshed)"
     fi
     rm -f "$NEWBIN"
   fi

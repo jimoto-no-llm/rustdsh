@@ -12,7 +12,7 @@ const pinned = {
   '@deepseek-ai/dsh': '0.2.2-rc.5',
   '@deepseek-ai/dsh-llm-pi-ai': '0.2.2-rc.5',
   '@earendil-works/pi-ai': '1.6.0',
-  ws: '8.22.0',
+  ws: '8.23.4',
 };
 const sourceHashes = {
   dshLlmPiAi: 'e956da3d7300e1426e13e14f47e6f981dd1ca345633a406568ee5058ad93e9d8',

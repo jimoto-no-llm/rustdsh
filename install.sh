@@ -13,6 +13,7 @@ DOWNLOAD_TMPD=""
 DOWNLOAD_LIST=""
 SHADOW_TEMP=""
 SHADOW_RECEIPT_TEMP=""
+BINARY_TEMP=""
 SHADOW_BACKUP_PENDING=0
 SHADOW_RECEIPT_PENDING=0
 # Update this version and the per-target hashes together from rustup's official archive.
@@ -25,6 +26,7 @@ cleanup_downloads() {
   fi
   if [ "$SHADOW_RECEIPT_PENDING" = 1 ]; then rm -f "$SHADOW_RECEIPT"; fi
   if [ -n "$SHADOW_TEMP" ]; then rm -f "$SHADOW_TEMP"; fi
+  if [ -n "$BINARY_TEMP" ]; then rm -f "$BINARY_TEMP"; fi
   if [ -n "$SHADOW_RECEIPT_TEMP" ]; then rm -f "$SHADOW_RECEIPT_TEMP"; fi
   if [ -n "$DOWNLOAD_LIST" ] && [ -f "$DOWNLOAD_LIST" ]; then
     while IFS= read -r d; do
@@ -531,13 +533,35 @@ install_release_plugins() {
   share_root="$PREFIX/../share/rdsh"
   mkdir -p "$share_root" || return 1
   share_root="$(cd "$share_root" && pwd)"
-  rm -rf "$share_root/plugins" 2>/dev/null || true
-  tar -xzf "$work/plugins.tar.gz" -C "$share_root" --no-same-owner --no-same-permissions plugins || return 1
-  if [ ! -f "$share_root/plugins/install.sh" ]; then
-    echo "plugins archive has no plugins/install.sh" >&2
+  replace_plugin_tree "$work/plugins.tar.gz" "$share_root" || return 1
+  echo "$share_root/plugins/install.sh"
+}
+
+replace_plugin_tree() {
+  # Unpack beside the live tree and swap, so a failure keeps the old plugins.
+  local archive="$1" root="$2" stage
+  stage="$(mktemp -d "$root/.plugins.stage.XXXXXX")" || return 1
+  if ! tar -xzf "$archive" -C "$stage" --no-same-owner --no-same-permissions plugins; then
+    rm -rf "$stage"
     return 1
   fi
-  echo "$share_root/plugins/install.sh"
+  if [ ! -f "$stage/plugins/install.sh" ]; then
+    echo "plugins archive has no plugins/install.sh" >&2
+    rm -rf "$stage"
+    return 1
+  fi
+  if [ -e "$root/plugins" ] || [ -L "$root/plugins" ]; then
+    mv "$root/plugins" "$stage/old" || { rm -rf "$stage"; return 1; }
+  fi
+  if ! mv "$stage/plugins" "$root/plugins"; then
+    if { [ -e "$stage/old" ] || [ -L "$stage/old" ]; } && ! mv "$stage/old" "$root/plugins"; then
+      echo "previous plugins kept at $stage/old" >&2
+      return 1
+    fi
+    rm -rf "$stage"
+    return 1
+  fi
+  rm -rf "$stage"
 }
 
 install_release_binary() {
@@ -639,6 +663,23 @@ fetch_release() {
     exit 1
   fi
   echo "$DOWNLOAD_TMPD/rdsh"
+}
+install_binary_atomic() {
+  # Replace $2 with $1 only after the copy beside $2 runs; $2 never goes missing.
+  # The replaced binary stays at $2.prev for manual rollback.
+  local source="$1" dest="$2"
+  BINARY_TEMP="$(mktemp "$(dirname "$dest")/.rdsh.new.XXXXXX")" || return 1
+  install -m755 "$source" "$BINARY_TEMP" || return 1
+  if ! "$BINARY_TEMP" --version >/dev/null 2>&1; then
+    echo "error: the new rdsh binary cannot run from $(dirname "$dest"); $dest is unchanged" >&2
+    return 1
+  fi
+  if [ -f "$dest" ]; then
+    rm -f "$dest.prev" || return 1
+    cp -p "$dest" "$dest.prev" || return 1
+  fi
+  mv -f "$BINARY_TEMP" "$dest" || return 1
+  BINARY_TEMP=""
 }
 # ------------------------------------------------------------------ host checks
 # Everything below is read-only and runs before the first download or build.
@@ -954,7 +995,7 @@ if [ ! -e "$SHADOW_RECEIPT" ] && [ ! -L "$SHADOW_RECEIPT" ] \
 fi
 shadow_already_rdsh=0
 if [ "$MODE" = as-dsh ] && shadow_matches_anchor; then shadow_already_rdsh=1; fi
-install -m755 "$BIN_SRC" "$PREFIX/rdsh"
+install_binary_atomic "$BIN_SRC" "$PREFIX/rdsh" || exit 1
 echo "installed $PREFIX/rdsh"
 if [ "$MODE" = as-dsh ]; then
   if [ -e "$PREFIX/dsh-orig" ] || [ -L "$PREFIX/dsh-orig" ]; then echo "backup exists: $PREFIX/dsh-orig (use --restore first)" >&2; exit 1; fi

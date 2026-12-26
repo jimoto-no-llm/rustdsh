@@ -14,6 +14,8 @@ const DEFAULT_SYNC_SCRIPT = resolve(PLUGIN_DIRECTORY, "../../sync-dsh.sh");
 const RUN_TIMEOUT_MS = 5 * 60 * 1000;
 const updateDirectory = () => join(homedir(), ".local", "share", "rdsh");
 const closePath = () => join(updateDirectory(), "update-notice-close.json");
+// Same bar as `rdsh update auto`; Windows mode bits do not reflect its ACLs.
+const writableByOthers = (file) => process.platform !== "win32" && (file.mode & 0o022) !== 0;
 // An applied rdsh record is a confirmation, not a standing alert. Records older
 // than this are ignored so a stale update-state.json cannot keep announcing an
 // update nobody remembers.
@@ -183,6 +185,9 @@ async function runSync(syncScript) {
   const uid = typeof process.getuid === "function" ? process.getuid() : undefined;
   if (!file.isFile() || file.isSymbolicLink() || file.nlink !== 1 || uid === undefined || file.uid !== uid) {
     return { ok: false, message: "updater must be a regular file owned by the current user" };
+  }
+  if (writableByOthers(file)) {
+    return { ok: false, message: "updater is group/world-writable; run chmod go-w on it" };
   }
   return new Promise((resolve) => {
     let child;
@@ -680,6 +685,7 @@ async function readState() {
     const path = join(updateDirectory(), "update-state.json");
     const file = await lstat(path);
     if (!file.isFile() || file.isSymbolicLink() || file.nlink !== 1 || file.size > 4096) return { ok: false };
+    if (writableByOthers(file)) return { ok: false };
     const raw = await readFile(path, "utf8");
     const s = JSON.parse(raw);
     if (!s?.updated) return { ok: true, updated: false };
