@@ -130,6 +130,7 @@ pub fn cmd_native_web(
     devin: Option<PathBuf>,
     locale: crate::locale::Locale,
 ) -> Result<()> {
+    crate::proc_harden::harden_secret_process();
     let engine = create_engine(workspace, sdk_dir, dsh_profile, dsh_catalog, devin)?;
     let runtime = Arc::new(
         tokio::runtime::Builder::new_multi_thread()

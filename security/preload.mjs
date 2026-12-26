@@ -2,7 +2,8 @@
 // Version/source mismatch aborts module loading.
 import { registerHooks } from 'node:module';
 import { readFileSync, realpathSync, rmSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { basename, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { installToolBoundary } from './tool-isolation.mjs';
 
@@ -99,9 +100,13 @@ registerHooks({
   },
 });
 
-// Embedded launcher files are private and disposable. Keep source-mode probes
-// intact; clean only the exact temporary directory created by the launcher.
-const ownDirectory = new URL('.', import.meta.url);
-if (/^\/tmp\/rdsh-tool-security-[0-9a-f]{48}\/$/.test(ownDirectory.pathname)) {
+// Clean only the launcher's private temp directory, never a source checkout.
+// TMPDIR moves where the launcher creates it.
+const ownDirectory = fileURLToPath(new URL('.', import.meta.url));
+const temporaryRoots = ['/tmp', process.env.TMPDIR].filter(Boolean).flatMap(root => {
+  try { return [realpathSync(root)]; } catch { return []; }
+});
+if (/^rdsh-tool-security-[0-9a-f]{48}$/.test(basename(ownDirectory))
+    && temporaryRoots.includes(dirname(ownDirectory))) {
   process.once('exit', () => { try { rmSync(ownDirectory, { recursive: true, force: true }); } catch {} });
 }

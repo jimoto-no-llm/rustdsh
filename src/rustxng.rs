@@ -443,22 +443,13 @@ fn spawn_detached(
     port: u16,
     log: std::fs::File,
 ) -> std::io::Result<std::process::Child> {
-    use std::os::unix::process::CommandExt;
     let mut command = std::process::Command::new(binary);
     build_command(&mut command, port)?;
     command
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::from(log.try_clone()?))
         .stderr(std::process::Stdio::from(log));
-    // Own process group plus SIGHUP ignored: closing the terminal that ran
-    // rdsh must not take the search engine down with it.
-    unsafe {
-        command.pre_exec(|| {
-            libc::setsid();
-            libc::signal(libc::SIGHUP, libc::SIG_IGN);
-            Ok(())
-        });
-    }
+    crate::proc_harden::apply_detached_pre_exec(&mut command);
     command.spawn()
 }
 

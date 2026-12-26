@@ -8,10 +8,8 @@ use std::io::Write;
 /// Returns (lines, per-line tokens, total tokens).
 fn split_lines_with_tokens(text: &str) -> (Vec<&str>, Vec<usize>, usize) {
     let b = text.as_bytes();
-    if text.is_ascii() {
-        // Fast path: one SIMD scan above, then line lengths are tokens/4
-        // with no per-line estimator call. Identical to estimate_tokens
-        // on ASCII lines (len.div_ceil(4)).
+    if crate::native_accel::scan_ascii_run(b) == b.len() {
+        // Fast path: single SIMD scan confirms pure ASCII, so line lengths map directly to tokens.
         let guess = (b.len() / 128).clamp(16, 1 << 20);
         let mut lines: Vec<&str> = Vec::with_capacity(guess);
         let mut toks: Vec<usize> = Vec::with_capacity(guess);
@@ -24,95 +22,65 @@ fn split_lines_with_tokens(text: &str) -> (Vec<&str>, Vec<usize>, usize) {
         }
         return (lines, toks, total);
     }
-    // Transcripts average well above 100 bytes/line; under-reserving a
-    // little is cheaper than a second counting pass.
     let guess = (b.len() / 128).clamp(16, 1 << 20);
     let mut lines: Vec<&str> = Vec::with_capacity(guess);
     let mut toks: Vec<usize> = Vec::with_capacity(guess);
     let mut total = 0usize;
-    let mut line_start = 0usize;
-    let mut ascii_run = 0usize;
-    let mut line_tokens = 0usize;
-    let mut i = 0usize;
-    while i < b.len() {
-        let c = b[i];
-        if c == b'\n' {
-            // str::lines strips a single trailing '\r' (CRLF).
-            let mut end = i;
-            if end > line_start && b[end - 1] == b'\r' {
-                end -= 1;
-                // That '\r' was skipped below, so it never fed ascii_run.
-            }
-            line_tokens += ascii_run.div_ceil(4);
-            total += line_tokens;
-            // Both ends sit on ASCII bytes, hence on char boundaries.
-            lines.push(&text[line_start..end]);
-            toks.push(line_tokens);
-            i += 1;
-            line_start = i;
-            ascii_run = 0;
-            line_tokens = 0;
-            continue;
-        }
-        if c < 0x80 {
-            // Skip a '\r' that lines() would strip; a lone '\r' counts.
-            if c == b'\r' && i + 1 < b.len() && b[i + 1] == b'\n' {
-                i += 1;
-                continue;
-            }
-            ascii_run += 1;
-            if ascii_run == 4 {
-                line_tokens += 1;
-                ascii_run = 0;
-            }
-        } else if c & 0xC0 != 0x80 {
-            // UTF-8 lead byte: one non-ASCII char == 1 token.
-            if ascii_run > 0 {
-                line_tokens += ascii_run.div_ceil(4);
-                ascii_run = 0;
-            }
-            line_tokens += 1;
-        }
-        // Continuation bytes carry no additional tokens.
-        i += 1;
-    }
-    // Trailing text without a final newline is the last line; a trailing
-    // newline adds nothing (same as str::lines).
-    if line_start < b.len() {
-        line_tokens += ascii_run.div_ceil(4);
-        total += line_tokens;
-        lines.push(&text[line_start..]);
+    let mut pos = 0usize;
+    while let Some((line_end, step, line_tokens)) =
+        crate::native_accel::next_line_with_tokens(&b[pos..])
+    {
+        lines.push(&text[pos..pos + line_end]);
         toks.push(line_tokens);
+        total += line_tokens;
+        pos += step;
     }
     (lines, toks, total)
+}
+
+/// Checks whether `haystack` contains lowercase ASCII `needle` without allocating.
+#[inline]
+fn contains_ascii_icase(haystack: &[u8], needle: &[u8]) -> bool {
+    if needle.is_empty() {
+        return true;
+    }
+    if haystack.len() < needle.len() {
+        return false;
+    }
+    let first = needle[0];
+    let last_start = haystack.len() - needle.len();
+    for i in 0..=last_start {
+        if haystack[i].to_ascii_lowercase() == first
+            && haystack[i + 1..i + needle.len()]
+                .iter()
+                .zip(&needle[1..])
+                .all(|(&a, &b)| a.to_ascii_lowercase() == b)
+        {
+            return true;
+        }
+    }
+    false
 }
 
 /// Bit weights keep constraints ahead of any combination of lower categories.
 /// The category order is also the fixed order used in the digest.
 fn importance(line: &str) -> u8 {
-    let lower = line.to_ascii_lowercase();
-    let constraint = [
-        "必ず",
-        "方針",
-        "決定",
-        "制約",
-        "してはいけない",
-        "decided",
-        "constraint",
-        "must",
-        "never",
-    ]
-    .iter()
-    .any(|marker| lower.contains(marker));
-    let error = ["error", "failed", "panic", "fail"]
+    let bytes = line.as_bytes();
+    let constraint = ["必ず", "方針", "決定", "制約", "してはいけない"]
         .iter()
-        .any(|marker| lower.contains(marker));
-    let diff = ["+++ b/", "--- a/", "@@", "src/"]
+        .any(|marker| line.contains(marker))
+        || [b"decided".as_slice(), b"constraint", b"must", b"never"]
+            .iter()
+            .any(|marker| contains_ascii_icase(bytes, marker));
+    let error = [b"error".as_slice(), b"failed", b"panic", b"fail"]
         .iter()
-        .any(|marker| lower.contains(marker));
-    let command = ["$ ", "cargo ", "npm ", "git "]
+        .any(|marker| contains_ascii_icase(bytes, marker));
+    let diff = [b"+++ b/".as_slice(), b"--- a/", b"@@", b"src/"]
         .iter()
-        .any(|marker| lower.contains(marker));
+        .any(|marker| contains_ascii_icase(bytes, marker));
+    let command = [b"$ ".as_slice(), b"cargo ", b"npm ", b"git "]
+        .iter()
+        .any(|marker| contains_ascii_icase(bytes, marker));
     u8::from(constraint) * 8 + u8::from(error) * 4 + u8::from(diff) * 2 + u8::from(command)
 }
 

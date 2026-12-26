@@ -15,7 +15,7 @@
 //!  * live deltas arrive on a broadcast channel and are re-serialised as
 //!    Server-Sent Events, so the browser sees the same stream the window does.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -32,7 +32,7 @@ pub const DEFAULT_PORT: u16 = 8790;
 /// Header the page may use instead of the query parameter (kept out of URLs).
 pub const TOKEN_HEADER: &str = "x-rdsh-token";
 
-/// Largest request line + headers we accept; the bodies here are JSON commands.
+/// Largest request line + headers we accept, enforced before authentication.
 const MAX_HEADER: usize = 16 * 1024;
 /// Largest request body we accept.
 const MAX_BODY: usize = 1024 * 1024;
@@ -81,6 +81,8 @@ pub fn serve_page_with(token: &str, update: Option<&Value>) -> String {
     if newest.is_empty() {
         return page;
     }
+    let newest = escape_html(newest);
+    let active = escape_html(active);
     page = page.replace(
         "<div class=\"banner update-notice\" id=\"update-notice\">",
         "<div class=\"banner update-notice show\" id=\"update-notice\">",
@@ -99,6 +101,21 @@ pub fn serve_page_with(token: &str, update: Option<&Value>) -> String {
     );
     page = page.replace("<title>", &format!("<title>dsh {newest} が利用可能 — "));
     page
+}
+
+fn escape_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------
@@ -150,6 +167,74 @@ pub struct ParsedRequest {
 struct RawRequest {
     request: ParsedRequest,
     content_length: usize,
+}
+
+type Headers = Vec<(String, String)>;
+
+/// Reads the request line and headers, or None for a silent connection.
+///
+/// The whole head shares one `MAX_HEADER` budget, so a peer that never sends a
+/// newline cannot grow the buffer.
+fn read_head(reader: &mut impl BufRead) -> Result<Option<(String, Headers)>, u16> {
+    let mut head = reader.take(MAX_HEADER as u64);
+    let mut request_line = None;
+    let mut headers = Headers::new();
+    loop {
+        let mut line = Vec::new();
+        let read = head.read_until(b'\n', &mut line);
+        // Browsers preconnect: closing or timing out unused is not an error.
+        if line.is_empty() && request_line.is_none() {
+            return Ok(None);
+        }
+        read.map_err(|_| 400u16)?;
+        if line.last() != Some(&b'\n') {
+            return Err(if head.limit() == 0 { 413 } else { 400 });
+        }
+        let line = std::str::from_utf8(&line)
+            .map_err(|_| 400u16)?
+            .trim_end_matches(['\r', '\n']);
+        if request_line.is_none() {
+            request_line = Some(line.to_string());
+        } else if line.is_empty() {
+            return Ok(request_line.map(|request_line| (request_line, headers)));
+        } else if let Some((name, value)) = line.split_once(':') {
+            headers.push((name.trim().to_string(), value.trim().to_string()));
+        }
+    }
+}
+
+/// Checks Host and Origin against this loopback server.
+///
+/// Rejects DNS rebinding and cross-site requests; it never replaces the token.
+fn trusted(method: &str, headers: &[(String, String)], port: u16) -> bool {
+    // A repeated header is ambiguous about which value the browser vouched for.
+    let repeated = |name: &str| {
+        headers
+            .iter()
+            .filter(|(key, _)| key.eq_ignore_ascii_case(name))
+            .count()
+            > 1
+    };
+    if repeated("host") || repeated("origin") {
+        return false;
+    }
+    let local = format!("127.0.0.1:{port}");
+    let localhost = format!("localhost:{port}");
+    let host_matches =
+        header(headers, "host").is_some_and(|host| host == local || host == localhost);
+    // Browsers send Origin on POST. Native clients may omit it, and Node fetch
+    // sends Sec-Fetch-Mode alone, so Mode is not treated as a browser signal.
+    let browser_post = method == "POST"
+        && ["sec-fetch-site", "sec-fetch-dest", "sec-fetch-user"]
+            .iter()
+            .any(|name| header(headers, name).is_some());
+    let origin_matches = match header(headers, "origin") {
+        Some(origin) => origin
+            .strip_prefix("http://")
+            .is_some_and(|authority| authority == local || authority == localhost),
+        None => !browser_post,
+    };
+    host_matches && origin_matches
 }
 
 /// Parse the request line and headers. Only GET and POST are implemented, so
@@ -214,18 +299,20 @@ fn percent_decode(value: &str) -> String {
     let mut index = 0;
     while index < bytes.len() {
         match bytes[index] {
-            b'%' if index + 2 < bytes.len() => {
-                match u8::from_str_radix(&value[index + 1..index + 3], 16) {
-                    Ok(byte) => {
-                        out.push(byte);
-                        index += 3;
-                    }
-                    Err(_) => {
-                        out.push(b'%');
-                        index += 1;
-                    }
+            // Decode from bytes: slicing `value` panics inside a multibyte char.
+            b'%' => match (
+                hex_digit(bytes.get(index + 1)),
+                hex_digit(bytes.get(index + 2)),
+            ) {
+                (Some(high), Some(low)) => {
+                    out.push(high << 4 | low);
+                    index += 3;
                 }
-            }
+                _ => {
+                    out.push(b'%');
+                    index += 1;
+                }
+            },
             byte => {
                 out.push(byte);
                 index += 1;
@@ -233,6 +320,10 @@ fn percent_decode(value: &str) -> String {
         }
     }
     String::from_utf8_lossy(&out).to_string()
+}
+
+fn hex_digit(byte: Option<&u8>) -> Option<u8> {
+    char::from(*byte?).to_digit(16).map(|digit| digit as u8)
 }
 
 /// Route one path to its handler. Only GET is accepted for the read-only and
@@ -253,15 +344,17 @@ pub fn route_for(method: &str, path: &str) -> Option<Route> {
     })
 }
 
-/// Constant-time string comparison: neither length nor first difference is
-/// observable through timing.
+/// Compares equal-length strings without revealing the first difference.
+///
+/// A length mismatch returns early, so only the length is observable.
 pub fn constant_time_eq(left: &str, right: &str) -> bool {
     if left.len() != right.len() {
         return false;
     }
     let mut diff = 0u8;
     for (a, b) in left.as_bytes().iter().zip(right.as_bytes()) {
-        diff |= a ^ b;
+        // The barrier stops the optimizer from adding an early exit.
+        diff = std::hint::black_box(diff | (a ^ b));
     }
     diff == 0
 }
@@ -276,33 +369,32 @@ pub fn sse_frame(event: &str, data: &Value) -> String {
     format!("event: {event}\ndata: {data}\n\n")
 }
 
-/// Random page token: the clock and the process identity are hashed with
-/// SHA-256, which needs no dependency beyond the ones already in the crate.
-fn generate_token() -> String {
+/// Returns the pinned page token, or 32 bytes of OS randomness as hex.
+fn generate_token() -> anyhow::Result<String> {
     // A long-running service needs a stable URL, so an operator may pin the
     // page token through the environment. Anything unusable falls back to a
     // fresh random token, which is what a plain CLI launch wants.
     if let Ok(pinned) = std::env::var("RDSH_DESKTOP_WEB_TOKEN") {
         let pinned = pinned.trim();
+        // Restrict to JS/URL-safe characters because the token is embedded inside a JS string literal.
         let usable = (16..=128).contains(&pinned.len())
-            && pinned.chars().all(|character| character.is_ascii_graphic());
+            && pinned
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
         if usable {
-            return pinned.to_string();
+            return Ok(pinned.to_string());
         }
     }
-    use sha2::{Digest, Sha256};
-    let mut hasher = Sha256::new();
-    hasher.update(now_millis().to_le_bytes());
-    hasher.update(std::process::id().to_le_bytes());
-    let stack = 0u8;
-    hasher.update((&stack as *const u8 as usize).to_le_bytes());
-    hasher.update(std::env::var("HOME").unwrap_or_default().as_bytes());
-    let digest = hasher.finalize();
-    let mut token = String::with_capacity(32);
-    for byte in digest.iter().take(16) {
-        token.push_str(&format!("{byte:02x}"));
+    let mut bytes = [0u8; 32];
+    getrandom::fill(&mut bytes)
+        .map_err(|error| anyhow::anyhow!("OS random source failed: {error}"))?;
+    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    for b in &mut bytes {
+        // SAFETY: `b` points to a uniquely borrowed stack byte.
+        unsafe { std::ptr::write_volatile(b, 0) };
     }
-    token
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+    Ok(hex)
 }
 
 fn now_millis() -> u64 {
@@ -852,7 +944,7 @@ impl WebServer {
     pub fn start(port: u16) -> anyhow::Result<Self> {
         let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, port)))?;
         let port = listener.local_addr()?.port();
-        let token = generate_token();
+        let token = generate_token()?;
         let state = Arc::new(WebState::default());
         let (queue, commands) = mpsc::channel::<WebCommand>();
         spawn_worker(state.clone(), commands);
@@ -1152,26 +1244,16 @@ fn handle(
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut writer = stream;
 
-    let mut request_line = String::new();
-    if reader.read_line(&mut request_line)? == 0 {
-        return Ok(());
-    }
-    let request_line = request_line.trim_end_matches(['\r', '\n']);
-    let mut headers: Vec<(String, String)> = Vec::new();
-    loop {
-        let mut line = String::new();
-        if reader.read_line(&mut line)? == 0 {
-            break;
+    let port = writer.local_addr()?.port();
+    let (request_line, headers) = match read_head(&mut reader) {
+        Ok(Some(head)) => head,
+        Ok(None) => return Ok(()),
+        Err(status) => {
+            send_response(&mut writer, status, "text/plain; charset=utf-8", "")?;
+            return Ok(());
         }
-        let line = line.trim_end_matches(['\r', '\n']);
-        if line.is_empty() {
-            break;
-        }
-        if let Some((name, value)) = line.split_once(':') {
-            headers.push((name.trim().to_string(), value.trim().to_string()));
-        }
-    }
-    let parsed = match parse_request(request_line, &headers) {
+    };
+    let parsed = match parse_request(&request_line, &headers) {
         Ok(parsed) => parsed,
         Err(status) => {
             send_response(&mut writer, status, "text/plain; charset=utf-8", "")?;
@@ -1179,16 +1261,16 @@ fn handle(
         }
     };
     let mut request = parsed.request;
-    if parsed.content_length > 0 {
-        if parsed.content_length > MAX_BODY {
-            send_response(&mut writer, 413, "text/plain; charset=utf-8", "")?;
-            return Ok(());
-        }
-        let mut body = vec![0u8; parsed.content_length];
-        std::io::Read::read_exact(&mut reader, &mut body)?;
-        request.body = String::from_utf8_lossy(&body).to_string();
+    if !trusted(&request.method, &headers, port) {
+        send_response(
+            &mut writer,
+            403,
+            "application/json; charset=utf-8",
+            &json!({ "error": "untrusted host or origin" }).to_string(),
+        )?;
+        return Ok(());
     }
-
+    // Authenticate first: the body buffer is sized by the peer.
     if !authorized(&request.token, token) {
         send_response(
             &mut writer,
@@ -1197,6 +1279,15 @@ fn handle(
             &json!({ "error": "unauthorized", "hint": "token が必要です" }).to_string(),
         )?;
         return Ok(());
+    }
+    if parsed.content_length > 0 {
+        if parsed.content_length > MAX_BODY {
+            send_response(&mut writer, 413, "text/plain; charset=utf-8", "")?;
+            return Ok(());
+        }
+        let mut body = vec![0u8; parsed.content_length];
+        reader.read_exact(&mut body)?;
+        request.body = String::from_utf8_lossy(&body).to_string();
     }
 
     let route = match route_for(&request.method, &request.path) {
@@ -1480,6 +1571,157 @@ mod tests {
     }
 
     #[test]
+    fn a_percent_before_a_multibyte_character_is_literal() {
+        assert_eq!(percent_decode("%あ"), "%あ");
+        assert_eq!(percent_decode("%aé"), "%aé");
+        assert_eq!(percent_decode("%E3%81%82"), "あ");
+        // Truncated escapes and signs are not hex pairs.
+        assert_eq!(percent_decode("%"), "%");
+        assert_eq!(percent_decode("a%4"), "a%4");
+        assert_eq!(percent_decode("%+4"), "%+4");
+        let parsed = request_line("GET /?token=%あ HTTP/1.1").expect("valid");
+        assert_eq!(parsed.request.token, "%あ");
+    }
+
+    #[test]
+    fn an_endless_head_stops_at_the_limit() {
+        // The source never ends, so returning at all proves the bound.
+        let mut endless = BufReader::new(std::io::repeat(b'a'));
+        assert_eq!(read_head(&mut endless).unwrap_err(), 413);
+
+        let prefix = b"GET / HTTP/1.1\r\nX-Fill: ".as_slice();
+        let mut endless = BufReader::new(prefix.chain(std::io::repeat(b'a')));
+        assert_eq!(read_head(&mut endless).unwrap_err(), 413);
+
+        // Many short headers share the same budget.
+        let many = format!("GET / HTTP/1.1\r\n{}\r\n", "A: b\r\n".repeat(MAX_HEADER));
+        assert_eq!(read_head(&mut many.as_bytes()).unwrap_err(), 413);
+    }
+
+    #[test]
+    fn a_head_of_exactly_the_limit_is_accepted() {
+        let start = "GET / HTTP/1.1\r\nX-Fill: ";
+        let head = |total: usize| format!("{start}{}\r\n\r\n", "a".repeat(total - start.len() - 4));
+        let fits = head(MAX_HEADER) + "body";
+        let mut reader = fits.as_bytes();
+        let (line, headers) = read_head(&mut reader).unwrap().expect("a head");
+        assert_eq!(line, "GET / HTTP/1.1");
+        assert_eq!(headers.len(), 1);
+        assert_eq!(reader, b"body");
+        assert_eq!(
+            read_head(&mut head(MAX_HEADER + 1).as_bytes()).unwrap_err(),
+            413
+        );
+
+        assert_eq!(read_head(&mut b"".as_slice()), Ok(None));
+        assert_eq!(read_head(&mut b"GET / HTTP/1.1\r\n".as_slice()), Err(400));
+        assert_eq!(
+            read_head(&mut b"GET /\xff HTTP/1.1\r\n".as_slice()),
+            Err(400)
+        );
+    }
+
+    #[test]
+    fn an_unused_connection_that_times_out_is_silent() {
+        struct TimedOut;
+        impl Read for TimedOut {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::ErrorKind::TimedOut.into())
+            }
+        }
+        assert_eq!(read_head(&mut BufReader::new(TimedOut)), Ok(None));
+        let mut partial = BufReader::new(b"GET /".as_slice().chain(TimedOut));
+        assert_eq!(read_head(&mut partial), Err(400));
+    }
+
+    #[test]
+    fn only_loopback_hosts_and_origins_are_trusted() {
+        let check = |method: &str, headers: &[(&str, &str)]| {
+            let headers: Headers = headers
+                .iter()
+                .map(|(name, value)| (name.to_string(), value.to_string()))
+                .collect();
+            trusted(method, &headers, 8790)
+        };
+        let host = ("Host", "127.0.0.1:8790");
+        assert!(check("GET", &[host]));
+        assert!(check("GET", &[("host", "localhost:8790")]));
+        assert!(check("POST", &[host, ("Origin", "http://127.0.0.1:8790")]));
+        assert!(check("POST", &[host, ("Origin", "http://localhost:8790")]));
+        // Native clients may omit Origin; Sec-Fetch-Mode alone is Node fetch.
+        assert!(check("POST", &[host]));
+        assert!(check("POST", &[host, ("Sec-Fetch-Mode", "cors")]));
+
+        assert!(!check("GET", &[]));
+        assert!(!check("GET", &[("Host", "attacker.example:8790")]));
+        assert!(!check("GET", &[("Host", "127.0.0.1:9999")]));
+        assert!(!check("GET", &[("Host", "127.0.0.1")]));
+        assert!(!check(
+            "GET",
+            &[host, ("Origin", "https://attacker.example")]
+        ));
+        assert!(!check("POST", &[host, ("Origin", "null")]));
+        assert!(!check(
+            "POST",
+            &[host, ("Origin", "https://127.0.0.1:8790")]
+        ));
+        assert!(!check("POST", &[host, ("Sec-Fetch-Site", "cross-site")]));
+        assert!(!check("GET", &[host, ("Host", "attacker.example")]));
+    }
+
+    /// Sends raw bytes through `handle` and returns the whole response.
+    fn exchange(request: impl FnOnce(u16) -> String) -> String {
+        let listener = TcpListener::bind(loopback(0)).expect("bind");
+        let port = listener.local_addr().expect("address").port();
+        let server = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().expect("accept");
+            let (queue, _commands) = mpsc::channel();
+            let _ = handle(stream, "t0ken", &queue, &Arc::new(WebState::default()));
+        });
+        let mut client = TcpStream::connect(loopback(port)).expect("connect");
+        client.write_all(request(port).as_bytes()).expect("send");
+        let mut response = String::new();
+        client.read_to_string(&mut response).expect("response");
+        server.join().expect("the handler must not panic");
+        response
+    }
+
+    #[test]
+    fn the_handler_rejects_hostile_requests_before_the_body() {
+        // Exactly the budget, so no unread byte resets the connection.
+        let response = exchange(|_| "a".repeat(MAX_HEADER));
+        assert!(response.starts_with("HTTP/1.1 413 "), "{response}");
+
+        let response =
+            exchange(|_| "GET /?token=t0ken HTTP/1.1\r\nHost: attacker.example\r\n\r\n".into());
+        assert!(response.starts_with("HTTP/1.1 403 "), "{response}");
+        assert!(response.contains("untrusted"), "{response}");
+
+        let response =
+            exchange(|port| format!("GET /?token=%あ HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"));
+        assert!(response.contains("unauthorized"), "{response}");
+
+        // Answered without waiting for a body that never arrives.
+        let response = exchange(|port| {
+            format!(
+                "POST /api/send HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Length: 9\r\n\r\n"
+            )
+        });
+        assert!(response.contains("unauthorized"), "{response}");
+    }
+
+    #[test]
+    fn the_handler_serves_an_authenticated_body() {
+        let response = exchange(|port| {
+            format!(
+                "POST /api/send HTTP/1.1\r\nHost: localhost:{port}\r\nOrigin: http://localhost:{port}\r\nX-Rdsh-Token: t0ken\r\nContent-Length: 2\r\n\r\n{{}}"
+            )
+        });
+        assert!(response.starts_with("HTTP/1.1 400 "), "{response}");
+        assert!(response.contains("text が必要です"), "{response}");
+    }
+
+    #[test]
     fn rejects_malformed_request_lines() {
         assert_eq!(request_line("GET").unwrap_err(), 400);
         assert_eq!(request_line("GET /api/state").unwrap_err(), 400);
@@ -1632,7 +1874,9 @@ mod tests {
         );
         assert!(loopback(8790).ip().is_loopback());
         // The generated token is long enough to be unguessable.
-        assert_eq!(generate_token().len(), 32);
+        let token = generate_token().expect("OS randomness");
+        assert_eq!(token.len(), 64);
+        assert_ne!(token, generate_token().expect("OS randomness"));
     }
 
     #[test]

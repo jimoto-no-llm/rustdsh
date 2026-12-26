@@ -157,7 +157,9 @@ rdsh-desktop --serve-web --port 8790
 ~~~
 
 It binds 127.0.0.1 only, prints a URL carrying a random token, and rejects
-requests without that token. The page shows project groups, the conversation,
+requests without that token. The Host header must be 127.0.0.1 or localhost with
+the served port, and a browser Origin must match it, so a tunnel has to keep the
+same port number. The page shows project groups, the conversation,
 streaming text, tool and reasoning rows, the model chip and pending approvals or
 questions. Live updates arrive over Server-Sent Events, and the page raises
 browser notifications when an approval or question arrives, and when a run
@@ -277,9 +279,5 @@ RDSH_DESKTOP_UPDATE_CHECK=0 in webui.env disables the background update check.
 
 - The window needs a GPU-backed Wayland session; every headless mode above runs
   without a display.
-- xattr is vendored: gpui_http_client pins xattr 0.2.3, which no longer compiles
-  on current Linux toolchains. vendor/xattr implements the 0.2 API the
-  dependency uses (see NOTICE.md).
-- proc-macro-error2 2.0.1 is vendored with a public `proc_macro` declaration to
-  fix Rust's future-incompatibility warning in GPUI's stacksafe-macro dependency.
-  See vendor/proc-macro-error2/NOTICE.md for provenance and the exact change.
+- vendor/xattr and vendor/proc-macro-error2 patched dependencies of GPUI 0.2.
+  GPUI 0.3 uses neither crate, so the build no longer references them.

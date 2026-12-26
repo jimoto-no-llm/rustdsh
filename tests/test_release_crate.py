@@ -17,7 +17,7 @@ spec.loader.exec_module(crate_release)
 def members_with(*extra):
     return ["Cargo.toml", "build.rs", "docker-compose.searxng.yml",
             "docker/searxng/settings.yml", "install.sh", "install.ps1", "LICENSE", "README.md",
-            "assets/icon.ico", "security/preload.mjs", "src/main.rs", *extra]
+            "assets/icon.ico", "native/rdsh_native.c", "security/preload.mjs", "src/main.rs", *extra]
 
 
 class ValidateMembersTest(unittest.TestCase):

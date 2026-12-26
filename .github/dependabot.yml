@@ -27,7 +27,6 @@ updates:
       - /plugins/rdsh-web-search-searxng
       - /plugins/workflow-board
       - /scripts/headless-runtime/runtime/plugins/rdsh-session-cleanup
-      - /tools/blue-purple
     schedule:
       interval: weekly
       day: monday
@@ -70,12 +69,6 @@ updates:
     commit-message:
       prefix: chore(deps)
     open-pull-requests-limit: 5
-    # Cargo.toml declares rust-version = 1.85 and CI checks it with that
-    # toolchain. sha2 0.11.1 raised its own MSRV to 1.88, so that bump has to
-    # arrive together with a deliberate MSRV increase, not as a routine update.
-    ignore:
-      - dependency-name: "sha2"
-        versions: [">= 0.11.1"]
   - package-ecosystem: cargo
     directory: /apps/rdsh-desktop
     schedule:
@@ -155,14 +148,6 @@ updates:
       prefix: chore(deps)
     open-pull-requests-limit: 5
   - package-ecosystem: npm
-    directory: /media/rdsh-intro
-    schedule:
-      interval: weekly
-      day: monday
-    commit-message:
-      prefix: chore(deps)
-    open-pull-requests-limit: 5
-  - package-ecosystem: npm
     directory: /plugins/rdsh-mcp-oauth
     schedule:
       interval: weekly
@@ -199,7 +184,7 @@ updates:
       prefix: chore(ci)
     ignore:
       # dtolnay/rust-toolchain's ref is the Rust version under test, not an
-      # action release: dependabot tried to raise the MSRV pin from 1.85.0 to a
+      # action release: dependabot tried to raise the MSRV pin from 1.88.0 to a
       # nonexistent 1.120.0 (#442). Keep that pin under manual review.
       - dependency-name: "dtolnay/rust-toolchain"
   - package-ecosystem: npm

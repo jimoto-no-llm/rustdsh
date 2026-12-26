@@ -2,7 +2,7 @@
 use gpui::Keystroke;
 
 pub fn ime_owns_key(keystroke: &Keystroke, has_marked_text: bool) -> bool {
-    // GPUI 0.2.2 also reports plain Enter with no key_char as an unfinished
+    // GPUI also reports plain Enter with no key_char as an unfinished
     // IME keystroke on Wayland. It is a composer command when no preedit exists.
     if keystroke.key == "enter" {
         has_marked_text

@@ -853,7 +853,12 @@ pub(crate) fn install_verified(
         let _ = std::fs::remove_file(path);
     };
 
-    std::fs::write(&tmp, bytes)?;
+    {
+        use std::io::Write;
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(bytes)?;
+        f.sync_all()?;
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -1097,17 +1102,7 @@ pub(crate) fn spawn_detached(args: &[&str]) {
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        // Own session, so closing the terminal does not interrupt a download.
-        unsafe {
-            command.pre_exec(|| {
-                libc::setsid();
-                libc::signal(libc::SIGHUP, libc::SIG_IGN);
-                Ok(())
-            });
-        }
-    }
+    crate::proc_harden::apply_detached_pre_exec(&mut command);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

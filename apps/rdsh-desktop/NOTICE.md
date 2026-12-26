@@ -31,8 +31,11 @@ implementation written against the observed protocol and theme values.
 
 ## Vendored dependencies
 
+Neither directory is compiled: both patched dependencies of GPUI 0.2, and GPUI
+0.3 no longer uses these crates.
+
 vendor/xattr is a small, freshly written implementation of the xattr 0.2 API
-(MIT OR Apache-2.0), created because gpui pins xattr 0.2.3, which no longer
+(MIT OR Apache-2.0), created because GPUI 0.2 pinned xattr 0.2.3, which no longer
 compiles on current Linux toolchains. It contains no upstream code.
 
 vendor/proc-macro-error2 contains the published proc-macro-error2 2.0.1

@@ -106,7 +106,7 @@ pub(crate) fn is_record_id(s: &str) -> bool {
         .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-')
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 struct OauthGrant {
     provider: String,
     access: String,
@@ -118,12 +118,51 @@ struct OauthGrant {
     src_mtime_ms: u64,
 }
 
-#[derive(Debug, Clone)]
+impl std::fmt::Debug for OauthGrant {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OauthGrant")
+            .field("provider", &self.provider)
+            .field("access", &"[REDACTED]")
+            .field("refresh", &"[REDACTED]")
+            .field("expires", &self.expires)
+            .field("account_id", &self.account_id)
+            .field("from", &self.from)
+            .field("source_path", &self.source_path)
+            .field("src_mtime_ms", &self.src_mtime_ms)
+            .finish()
+    }
+}
+
+impl Drop for OauthGrant {
+    fn drop(&mut self) {
+        crate::secure_mem::zero_string(&mut self.access);
+        crate::secure_mem::zero_string(&mut self.refresh);
+    }
+}
+
+#[derive(Clone)]
 struct ApiKey {
     name: String,
     value: String,
     from: String,
     source_path: String,
+}
+
+impl std::fmt::Debug for ApiKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ApiKey")
+            .field("name", &self.name)
+            .field("value", &"[REDACTED]")
+            .field("from", &self.from)
+            .field("source_path", &self.source_path)
+            .finish()
+    }
+}
+
+impl Drop for ApiKey {
+    fn drop(&mut self) {
+        crate::secure_mem::zero_string(&mut self.value);
+    }
 }
 
 fn mtime_ms(p: &str) -> u64 {
@@ -298,19 +337,57 @@ fn scan_opencode(grants: &mut Vec<OauthGrant>, notes: &mut Vec<String>) {
 
 // --- credentials.yaml (minimal line-preserving reader/writer) ---------------
 
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 struct StoredGrant {
     kind: String,
     access: Option<String>,
     expires: Option<i64>,
 }
 
-#[derive(Debug, Default)]
+impl std::fmt::Debug for StoredGrant {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StoredGrant")
+            .field("kind", &self.kind)
+            .field("access", &self.access.as_ref().map(|_| "[REDACTED]"))
+            .field("expires", &self.expires)
+            .finish()
+    }
+}
+
+impl Drop for StoredGrant {
+    fn drop(&mut self) {
+        if let Some(access) = self.access.as_mut() {
+            crate::secure_mem::zero_string(access);
+        }
+    }
+}
+
+#[derive(Default)]
 struct CredsDoc {
     text: String,
     version_ok: bool,
     grants: HashMap<String, StoredGrant>,
     refs: HashMap<String, String>,
+}
+
+impl std::fmt::Debug for CredsDoc {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CredsDoc")
+            .field("text", &"[REDACTED]")
+            .field("version_ok", &self.version_ok)
+            .field("grants", &self.grants)
+            .field("refs_count", &self.refs.len())
+            .finish()
+    }
+}
+
+impl Drop for CredsDoc {
+    fn drop(&mut self) {
+        crate::secure_mem::zero_string(&mut self.text);
+        for value in self.refs.values_mut() {
+            crate::secure_mem::zero_string(value);
+        }
+    }
 }
 
 fn indent_of(line: &str) -> usize {
@@ -703,7 +780,13 @@ pub(crate) fn write_creds(path: &str, text: &str) -> anyhow::Result<()> {
 /// missing or refuses; write_creds fails closed in that case.
 #[cfg(target_os = "windows")]
 fn lockdown_creds_file(path: &str) -> anyhow::Result<()> {
-    let who = std::process::Command::new("whoami")
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let system_root = std::env::var_os("SystemRoot")
+        .ok_or_else(|| anyhow::anyhow!("SystemRoot unavailable; cannot lock down credentials"))?;
+    let system32 = std::path::PathBuf::from(system_root).join("System32");
+    let who = std::process::Command::new(system32.join("whoami.exe"))
+        .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| anyhow::anyhow!("whoami unavailable: {e}"))?;
     if !who.status.success() {
@@ -713,11 +796,12 @@ fn lockdown_creds_file(path: &str) -> anyhow::Result<()> {
     if user.is_empty() || user.len() > 256 {
         anyhow::bail!("unexpected whoami output");
     }
-    let output = std::process::Command::new("icacls")
+    let output = std::process::Command::new(system32.join("icacls.exe"))
         .arg(path)
         .arg("/inheritance:r")
         .arg("/grant:r")
         .arg(format!("{user}:F"))
+        .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| anyhow::anyhow!("icacls unavailable: {e}"))?;
     if output.status.success() {
@@ -1820,8 +1904,8 @@ pub(crate) fn has_owned_provider(provider: &str) -> bool {
 }
 
 pub(crate) fn stored_refs() -> HashMap<String, String> {
-    load_doc(&creds_path())
-        .refs
+    let mut doc = load_doc(&creds_path());
+    std::mem::take(&mut doc.refs)
         .into_iter()
         .filter(|(_, v)| !v.is_empty())
         .collect()
@@ -2780,10 +2864,8 @@ mod tests {
         assert!(t1.contains("  llm-pi-ai/openai-codex:\n"));
         assert!(t1.contains("  llm-pi-ai/other:\n"));
         assert!(t1.contains("refs:\n"));
-        let g2 = OauthGrant {
-            access: "acc2".to_string(),
-            ..g.clone()
-        };
+        let mut g2 = g.clone();
+        g2.access = "acc2".to_string();
         let t2 = splice_entry(&t1, "records", key, &grant_block(key, &g2)).unwrap();
         assert!(t2.contains("acc2"));
         assert!(!t2.contains("      access: acc\n"));

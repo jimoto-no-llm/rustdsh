@@ -2,7 +2,7 @@
 
 The repository selects the Rust **stable channel** in `rust-toolchain.toml` and
 installs `rustfmt` and `clippy` when `rustup` enters the checkout. The package's
-minimum supported Rust version is 1.85; CI checks that MSRV separately from the
+minimum supported Rust version is 1.88; CI checks that MSRV separately from the
 stable test matrix.
 
 ## Editor

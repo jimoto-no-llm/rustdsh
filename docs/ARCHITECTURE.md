@@ -8,15 +8,16 @@ The reasoning behind this split is in [PHILOSOPHY.md](PHILOSOPHY.md).
 
 ![Runtime ownership](diagrams/runtime.svg)
 
-[Editable Mermaid source](diagrams/runtime.mmd). Native commands run in Rust;
-conversation and model execution remain in the original DSH runtime.
+[Editable Mermaid source](diagrams/runtime.mmd). Native CLI commands, hot-path
+kernels, and the opt-in `native-tui` / `native-web` agent loop run in Rust/C/ASM;
+delegated `rdsh` / `rdsh --profile` / `rdsh tui --backend dsh` runs hand
+conversation and model execution to the original DSH runtime.
 The Node dashboard is a separate optional entry point. Its Harness launcher
 currently targets Windows/WSL; project mode is portable.
 Dashboard-owned browser chrome follows the resolved rdsh locale. It does not
 translate producer-supplied API values, task text, model output, paths, or IDs.
 
 For the end-user sequence, see [installation, setup, usage, and recovery](USER-FLOW.md).
-Open PRs for additional orchestration features are not part of this diagram.
 
 ## Settings and authentication boundaries
 
@@ -63,30 +64,35 @@ beneath the localized context. Invalid input keeps the native failure status and
 produces no JSON output. The input limit remains 2 MiB; each policy batch array
 retains its 4096-item limit.
 
-## Crate layout (`src/`)
+## Crate layout (`src/` and `native/`)
 
 | File | Role |
 | ---- | ---- |
-| `main.rs` | CLI definition (clap), dispatch, `--dry-run` / `--passthrough` handling |
+| `native/rdsh_native.{h,c}` | Portable C11 hot-path scanners, constant-time compare, non-elidable zeroization, and POSIX/Linux process hardening |
+| `native/asm/rdsh_{x86_64,aarch64}.S` | Hand-tuned SSE2 (x86_64) and NEON (AArch64) Unix assembly kernels for control/ASCII scanning, UTF-8 lead counting, constant-time eq, and zeroization |
+| `main.rs` | Crate root wiring; delegates immediately to `cli_dispatch::run()` |
+| `cli_args.rs`, `cli_dispatch.rs` | Clap CLI schema, `--dry-run` / `--passthrough` handling, and command dispatch |
+| `native_accel.rs`, `secure_mem.rs`, `proc_harden.rs` | Safe Rust FFI wrappers and identical pure-Rust fallbacks (`--no-default-features`) for the C/ASM engine |
 | `dsh_args.rs` | dsh-compatible arg parsing, profile / patch / overlay handling |
 | `passthrough.rs` | Verbatim `exec` delegation to the original `dsh` |
 | `executable.rs` | Effective-user executable checks shared by discovery, Desktop and distro diagnostics |
-| `desktop.rs` | Desktop runtime discovery, plugin installation and verification |
+| `desktop.rs`, `desktop_webui.rs` | Desktop runtime discovery, plugin installation, verification, and loopback WebUI helpers |
 | `distro.rs` | Read-only optional dependency diagnostics for rpm-based hosts |
 | `slim.rs` | Slim env for delegated boot (`NODE_COMPILE_CACHE`, node-tree lookup) |
-| `tokens.rs` | Fast token estimation |
-| `compact.rs` | Context compaction to a token budget |
+| `tokens.rs` | SIMD-accelerated token estimation and budget pruning |
+| `compact.rs`, `compaction_cli.rs` | Context compaction to a token budget and native compaction CLI |
 | `compute.rs` | Opt-in bounded pure-compute worker over stdio NDJSON |
 | `search.rs` | Fast multi-file recursive grep (hidden/vendor dirs skipped, 2 MB / 2,000,000-byte cap) |
-| `inspect.rs` | Config / session inspection |
-| `serve.rs` | Status page server |
+| `inspect.rs`, `models.rs` | Config / session inspection and provider model catalog sync |
+| `locale.rs`, `localized_format.rs` | English, Simplified Chinese, and Japanese CLI localization |
+| `serve.rs`, `ui.html` | Loopback status page server and embedded UI |
 | `guard.rs` | Stdin hook guard (`--deny` patterns and opt-in structured file policy) |
-| `auth.rs` | OAuth state detection (`provider_needs()`), credential import |
+| `auth.rs` | OAuth state detection (`provider_needs()`), redacted/zeroized credentials, and credential import |
 | `setup_web.rs` + `setup.html` | First-run setup flow |
+| `update_auto.rs`, `rustxng_update.rs` | User systemd daily auto-update manager and verified sidecar updater |
 | `websearch.rs`, `websearch/ollama.rs` | SearXNG or explicitly selected Ollama Web Search API |
-| `ui.html` | Native status dashboard UI |
 | `rdsh_config.rs` | Unified settings, defaults, validation, legacy fallback |
-| `local_http.rs` | Local HTTP framing, trust checks, and per-launch token |
+| `local_http.rs` | Local HTTP framing, trust checks, constant-time auth, and per-launch token |
 | `deps.rs` | Static code-dependency graph, persistent index, change impact |
 | `context_hook.rs` | Hook-config wiring for `rdsh context inject` (idempotent) |
 | `context.rs` | Context engine: assembly, memory store, injection, freshness snapshot |
@@ -152,9 +158,9 @@ this bundle's activation before any registration or prompt wiring.
 
 ## Protected delegated tool runtime
 
-`tool_security.rs` selects an exact matching DSH/tools pair from
-`AUDITED_ADAPTERS` (0.2.0-rc.2 through 0.2.2-rc.5) and embeds the selected
-preload. The preload verifies the original
+`tool_security.rs` selects an exact matching DSH/tools pair from the 12 audited
+versions in `AUDITED_ADAPTERS` (listed in [DSH-COMPATIBILITY.md](DSH-COMPATIBILITY.md))
+and embeds the selected preload. The preload verifies the original
 and patched runtime hashes and refuses a dependency resolving another tools
 module. The launcher overwrites adapter/runtime environment overrides.
 Protected delegation requires Linux x86_64, bubblewrap, prlimit and working user
@@ -192,9 +198,9 @@ value wins, `RDSH_NODE_COMPILE_CACHE=0` opts out,
 
 ## Invariants for contributors
 
-1. Never reimplement the agent loop or profile boot.
+1. Keep delegated DSH launch paths (`rdsh`, `rdsh --profile`, `rdsh tui --backend dsh`) free of reimplemented DSH loop logic; opt-in native execution lives exclusively under `src/native_harness/`.
 2. Delegation stays byte-identical (`--passthrough` is the reference).
-3. Every optimization ships with a before/after output diff.
+3. Every optimization ships with a before/after output diff, and every C/ASM kernel ships with a bit-identical pure-Rust fallback (`--no-default-features`).
 4. `doctor` must stay truthful: wrappers, shadowing, and auth state.
 
 `doctor --json` has a narrower metadata-only contract: it shares runtime discovery

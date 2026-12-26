@@ -404,10 +404,10 @@ pub(crate) fn mask_base(base: &str) -> String {
         None => base.to_string(),
     }
 }
-/// Drop C0/C1 control characters that survived decoding so a terminal
-/// escape in a result title cannot rewrite the lines printed above it.
+/// Drop C0/C1 control and bidi/line-separator characters so a result title
+/// cannot rewrite terminal lines or spoof displayed direction.
 fn strip_control(s: &str) -> String {
-    s.chars().filter(|c| !c.is_control()).collect()
+    crate::terminal_safe::strip_control(s)
 }
 
 fn clean(s: &str) -> String {

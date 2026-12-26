@@ -5,8 +5,38 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `native/` に C11 および Unix 向け x86_64 SSE2 / AArch64 NEON アセンブリ実装を追加し、
+  制御文字スキャン・ASCII ラン検出・UTF-8 リードバイト集計・トークン見積もり・行単位トークン集計・
+  定数時間比較・非最適化除去ゼロ化・プロセスハードニング（`PR_SET_DUMPABLE=0` / `RLIMIT_CORE=0` /
+  `CLOSE_RANGE_CLOEXEC`）をネイティブ化しました。`--no-default-features` でビット一致する
+  純 Rust フォールバックも維持しています。
+
+### Changed
+
+- ルートクレートの MSRV を Rust 1.88 に引き上げ、`ratatui 0.30.2`・`sha2 0.11.3`・
+  `pin-project-lite 0.2.19` へ更新し、`deny.toml` の RustSec 猶予 3 件をすべて撤去しました。
+- `apps/rdsh-desktop` を `gpui 0.3` へ移植してビルドを復旧し、`url 2.5.9`（RUSTSEC-2026-0592）および
+  `pin-project-lite 0.2.19` へ更新しました。
+- 未使用のプロモ動画素材（`media/`）・未参照スクリーンショット・孤立ベンチマーク/スクリプトを整理し、
+  リポジトリ容量を約 88 MB 削減しました。あわせて `README.md`・`README.ja.md`・`README.zh-CN.md` と
+  コア設計・互換性・自動更新ドキュメントを現行実装に合わせて刷新しました。
+
 ### Fixed
 
+- `apps/rdsh-desktop` の Web UI 認証トークン生成を CSPRNG（`getrandom`）へ移行し、
+  パーセントデコードのマルチバイトパニック・認証前の無制限ヘッダ/ボディ読込・Host/Origin 検証欠如・
+  秘密バッファ未ゼロ化およびテスト内固定鍵警告（CodeQL #42）を修正しました。
+- `sync-dsh.sh` の musl ホスト判定を修正し、`install.sh` / `sync-dsh.sh` に `.prev` バックアップ付き
+  アトミック置換、両インストーラにプラグインのステージング展開、`install.ps1` に `--version` 終了コード検証と
+  `..` パストラバーサル拒否、`rustxng_update` に rename 前 `sync_all` を追加しました。
+- `security/seccomp.mjs` で `keyctl`（248–250）および追加の危険 syscall 群を拒否し、
+  `security/preload.mjs` の `TMPDIR` 清掃、`src/websearch.rs` / `tui/editor.rs` の双方向制御文字（U+202E 等）除去、
+  `src/auth.rs` の秘密情報マスク/ゼロ化と Windows `System32` フルパス化、`systemd/rdsh-sync.service` の
+  パス中立化を行いました。
+- `scripts/headless-runtime/runtime` の `ws`（8.23.4）および `dashboard` / `plugins/rdsh-mcp-exposure` /
+  `tests/e2e` の `hono`（4.13.28）を更新し、既知の npm 依存脆弱性を解消しました。
 - `rdsh rustxng install` / 更新の GitHub 取得先を、移転後の `RustXNG/RustXNG` に
   直しました。旧アドレスはリリースを返さず（HTTP 404）、予備の GitLab ミラー頼みに
   なっていました。
@@ -23,7 +53,7 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
 - DSH `0.2.2-rc.5`（および `0.2.2-rc.4`）の保護付きツール委譲に対応しました。
   監査済みアダプターに公開版の入口 SHA256 とツール本体のダイジェストを固定し、
   初期セットアップの自動導入も `0.2.2-rc.5` に移しました。
-  上流の変更は `docs/upgrade-guide` と manifest だけで、`lib/` の入口ファイルは
+  上流の変更は上流 DSH の `docs/upgrade-guide` と manifest だけで、`lib/` の入口ファイルは
   rc.2 から byte-identical です。監査内容と未検証範囲は
   [rc.5の記録](docs/evidence/dsh-rc5/README.md) にまとめています。
 - DSH `0.2.2-rc.5` と `@earendil-works/pi-ai` `1.6.0` の移行対象を拡張し、

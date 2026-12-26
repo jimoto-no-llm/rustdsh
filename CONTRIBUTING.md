@@ -17,9 +17,10 @@ conflict-avoidance workflow.
 Full test matrix before a PR:
 
 ```sh
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test --release
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets --all-features -- -D warnings
+cargo test --locked --release
+cargo test --locked --no-default-features --bin rdsh
 cargo test --release --example benchmark_extended
 cargo test --release --example benchmark_models
 node --test tests/model_benchmark/fence.test.mjs
@@ -56,8 +57,11 @@ node --test tests/tui-web-surface.test.mjs
 
 ## Architecture rules
 
-- Never reimplement the agent loop or profile boot (see `docs/ARCHITECTURE.md`).
+- Keep delegated DSH launch paths free of reimplemented DSH loop logic; opt-in
+  native agent code belongs under `src/native_harness/` (see `docs/ARCHITECTURE.md`).
 - Delegation stays byte-identical; `--passthrough` is the reference behavior.
+- Every C/ASM kernel under `native/` must keep a bit-identical pure-Rust fallback
+  under `--no-default-features` and pass differential tests.
 - `doctor` must stay truthful about wrappers, shadowing, and auth state.
 
 ## Issues
@@ -65,14 +69,9 @@ node --test tests/tui-web-surface.test.mjs
 Use the issue forms (bug / feature / performance / docs). Include:
 `rdsh --version`, `rdsh doctor`, OS/shell, repro steps.
 
-For the full proposal backlog, see the index at
-[issue #74](https://github.com/jimoto-no-llm/rustdsh/issues/74)
-(all 72 proposals mapped to feature issues, priority P0-P3).
-
 ## Branch protection (`main`)
 
-Admin settings live in [issue #11](https://github.com/jimoto-no-llm/rustdsh/issues/11).
-Contributors only need this: open PRs against `main`, keep checks green.
+Contributors only need to open PRs against `main` and keep required checks green.
 
 Current repository settings and label conventions are documented in
 [PROJECT-SETUP.md](docs/PROJECT-SETUP.md). Release preparation follows
@@ -84,9 +83,8 @@ Current repository settings and label conventions are documented in
 
 ### main の保護設定
 
-設定には管理者権限が必要なため、詳しくは
-[Issue #11](https://github.com/jimoto-no-llm/rustdsh/issues/11)を参照してください。
-寄稿者は `main` への PR とチェックの通過だけを意識すれば十分です。
+寄稿者は `main` への PR と必須チェックの通過を意識してください。保護設定とラベル運用の詳細は
+[PROJECT-SETUP.md](docs/PROJECT-SETUP.md) を参照してください。
 
 ### 開発環境
 
@@ -97,8 +95,8 @@ Current repository settings and label conventions are documented in
 ### Pull Request
 
 - PR 本文は4行で記述します（概要／変更／検証／注意点）。
-- `cargo fmt --check`、`cargo clippy --release --all-targets`（警告ゼロ）、
-  `cargo test --release`、`tests/regress.sh` の全通過を確認してから提出します。
+- `cargo fmt --all -- --check`、`cargo clippy --locked --all-targets --all-features -- -D warnings`、
+  `cargo test --locked --release`、`tests/regress.sh` の全通過を確認してから提出します。
 - 既存の動作を変更する場合は、新旧の出力差分を添付してください。
 - 最新の `origin/main` から分岐し、`main` が更新されたら早めに取り込みます。
   push 前に `sh scripts/check-conflicts.sh --open-prs` でコンフリクトや、

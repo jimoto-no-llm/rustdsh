@@ -107,12 +107,29 @@ impl Editor {
         self.cursor = 0;
     }
 }
-// Strip terminal escape introducers and C0/C1 controls, retain explicit newlines.
+// Strip C0/C1 controls and bidi/line separators; retain newlines and expand tabs.
 pub(super) fn clean(text: &str) -> String {
-    text.replace('\t', "    ")
-        .chars()
-        .filter(|c| !c.is_control() || *c == '\n')
-        .collect()
+    let bytes = text.as_bytes();
+    let first = crate::native_accel::scan_control(bytes);
+    if first == bytes.len() {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    out.push_str(&text[..first]);
+    for c in text[first..].chars() {
+        if c == '\t' {
+            out.push_str("    ");
+        } else if c == '\n'
+            || (!c.is_control()
+                && !matches!(
+                    c,
+                    '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+                ))
+        {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// Wrap by terminal cells, shared by transcript, editor and cursor placement.
@@ -175,6 +192,7 @@ mod tests {
         e.insert("一\r\n二\x1b\x07");
         assert_eq!(e.text, "一\n二");
         assert_eq!(clean("\u{9b}x\x1b]52;c;data\x07"), "x]52;c;data");
+        assert_eq!(clean("a\tb\nc\u{202e}d\u{2028}e\u{2029}f"), "a    b\ncdef");
     }
     #[test]
     fn wrapping_uses_cells_and_has_valid_cursor_at_right_edge() {

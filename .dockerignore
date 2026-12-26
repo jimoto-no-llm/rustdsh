@@ -12,6 +12,8 @@
 !docker/searxng/settings.yml
 !src/
 !src/**
+!native/
+!native/**
 !assets/
 !assets/**
 !security/

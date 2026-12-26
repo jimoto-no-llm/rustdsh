@@ -376,7 +376,7 @@ function Install-ReleasePlugins([string]$Base, [string]$RequestedVersion, [strin
     $installerSeen = $false
     foreach ($member in $members) {
       $name = ($member -replace '\\', '/').TrimEnd('/')
-      if ($name -ceq 'plugins' -or $name.StartsWith('plugins/')) {
+      if (($name -ceq 'plugins' -or $name.StartsWith('plugins/')) -and ($name -split '/') -cnotcontains '..') {
         if ($name -ceq 'plugins/install.sh') { $installerSeen = $true }
         continue
       }
@@ -385,10 +385,28 @@ function Install-ReleasePlugins([string]$Base, [string]$RequestedVersion, [strin
     if (-not $installerSeen) { throw 'plugins archive has no plugins/install.sh' }
     $destination = Join-Path $ShareRoot 'plugins'
     New-Item -ItemType Directory -Force -Path $ShareRoot | Out-Null
-    if (Test-Path -LiteralPath $destination) { Remove-Item -LiteralPath $destination -Recurse -Force }
-    & $tar.Source -xzf $archive -C $ShareRoot plugins
-    if ($LASTEXITCODE -ne 0) { throw 'could not unpack the plugins archive' }
-    if (-not (Test-Path -LiteralPath (Join-Path $destination 'install.sh') -PathType Leaf)) { throw 'plugins archive has no plugins/install.sh' }
+    # Unpack beside the live tree and swap, so a failure keeps the old plugins.
+    $stage = Join-Path $ShareRoot ('.plugins.stage.' + [Guid]::NewGuid().ToString('N'))
+    $staged = Join-Path $stage 'plugins'
+    $previous = Join-Path $stage 'old'
+    $keepStage = $false
+    New-Item -ItemType Directory -Path $stage | Out-Null
+    try {
+      & $tar.Source -xzf $archive -C $stage plugins
+      if ($LASTEXITCODE -ne 0) { throw 'could not unpack the plugins archive' }
+      if (-not (Test-Path -LiteralPath (Join-Path $staged 'install.sh') -PathType Leaf)) { throw 'plugins archive has no plugins/install.sh' }
+      if (Test-Path -LiteralPath $destination) { Move-Item -LiteralPath $destination -Destination $previous }
+      try { Move-Item -LiteralPath $staged -Destination $destination }
+      catch {
+        if (Test-Path -LiteralPath $previous) {
+          try { Move-Item -LiteralPath $previous -Destination $destination }
+          catch { $keepStage = $true; Write-Host "previous plugins kept at $previous" }
+        }
+        throw
+      }
+    } finally {
+      if (-not $keepStage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
+    }
     return $destination
   } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
@@ -460,6 +478,7 @@ if ($FromRelease) {
     $builtExe = Join-Path $tmpd 'rdsh.exe'
     if (-not (Test-Path -LiteralPath $builtExe -PathType Leaf)) { throw 'release archive has no rdsh.exe' }
     & $builtExe --version | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "release rdsh.exe failed to run (exit $LASTEXITCODE); refusing install" }
     New-Item -ItemType Directory -Force -Path $Prefix | Out-Null
     Copy-Item $builtExe (Join-Path $Prefix 'rdsh.exe') -Force
   } finally { Remove-Item $tmpd -Recurse -Force -ErrorAction SilentlyContinue }

@@ -58,6 +58,7 @@ pub fn cmd_setup_web(
     auto_import: bool,
     locale: crate::locale::Locale,
 ) -> anyhow::Result<()> {
+    crate::proc_harden::harden_secret_process();
     let listener = std::net::TcpListener::bind(format!("127.0.0.1:{port}")).map_err(|e| {
         anyhow::anyhow!(
             "{} 127.0.0.1:{port}: {e}",
