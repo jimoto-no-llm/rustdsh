@@ -13,7 +13,7 @@
     "@agentclientprotocol/sdk": "2.15.0",
     "@deepseek-ai/dsh-win32-process": "0.2.2-rc.5",
     "@modelcontextprotocol/node": "2.1.2",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@modelcontextprotocol/server": "2.6.0",
     "ipaddr.js": "2.5.0",
     "koffi": "3.5.0",
