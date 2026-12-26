@@ -37,6 +37,9 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
   パス中立化を行いました。
 - `scripts/headless-runtime/runtime` の `ws`（8.23.4）および `dashboard` / `plugins/rdsh-mcp-exposure` /
   `tests/e2e` の `hono`（4.13.28）を更新し、既知の npm 依存脆弱性を解消しました。
+- `rdsh rustxng install` / 更新の GitHub 取得先を、移転後の `RustXNG/RustXNG` に
+  直しました。旧アドレスはリリースを返さず（HTTP 404）、予備の GitLab ミラー頼みに
+  なっていました。
 - 自動導入が作る利用者専用 runtime の manifest に、修正版の `undici 8.12.3`、
   Zod 4 のみ `4.6.7`、`@modelcontextprotocol/client 2.3.1`、`fflate 0.8.3` を
   `overrides` として固定しました（`install.sh` / `install.ps1`）。素の DSH `0.2.2-rc.5` の
