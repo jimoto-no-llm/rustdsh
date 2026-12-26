@@ -10,36 +10,7 @@ use std::io::{Read, Write};
 ///
 /// Formula is frozen; keep doc/test-only changes in this area.
 pub fn estimate_tokens(s: &str) -> usize {
-    if s.is_ascii() {
-        return s.len().div_ceil(4);
-    }
-    estimate_bytes(s.as_bytes())
-}
-
-/// Byte-level twin of the char rule above: ASCII bytes accumulate in runs
-/// of 4 -> 1 token, each non-ASCII scalar (exactly one UTF-8 lead byte)
-/// counts 1 token, continuation bytes count nothing. Same result as
-/// iterating `chars()`, without UTF-8 decoding overhead.
-fn estimate_bytes(b: &[u8]) -> usize {
-    let mut tokens = 0usize;
-    let mut ascii_run = 0usize;
-    for &c in b {
-        if c < 0x80 {
-            ascii_run += 1;
-            if ascii_run == 4 {
-                tokens += 1;
-                ascii_run = 0;
-            }
-        } else if c & 0xC0 != 0x80 {
-            // UTF-8 lead byte: one non-ASCII char.
-            if ascii_run > 0 {
-                tokens += ascii_run.div_ceil(4);
-                ascii_run = 0;
-            }
-            tokens += 1;
-        }
-    }
-    tokens + ascii_run.div_ceil(4)
+    crate::native_accel::estimate_tokens_bytes(s.as_bytes())
 }
 
 /// Byte offset just past the first `n` chars (`s.len()` when shorter).
@@ -97,7 +68,7 @@ pub fn prune_to_budget(s: &str, max_tokens: usize) -> String {
 /// Fast char count for valid UTF-8: lead bytes only (same as chars().count()).
 #[inline]
 fn char_count(s: &str) -> usize {
-    s.as_bytes().iter().filter(|&&b| b & 0xC0 != 0x80).count()
+    crate::native_accel::count_utf8_leads(s.as_bytes())
 }
 
 /// Shared impl for callers that already estimated `s` (saves a scan).

@@ -17,6 +17,7 @@ fn log_line(message: std::fmt::Arguments<'_>) {
 }
 
 pub fn cmd_serve(port: u16, locale: crate::locale::Locale) -> anyhow::Result<()> {
+    crate::proc_harden::harden_secret_process();
     let addr = format!("127.0.0.1:{port}");
     let listener = std::net::TcpListener::bind(&addr).map_err(|e| {
         anyhow::anyhow!(

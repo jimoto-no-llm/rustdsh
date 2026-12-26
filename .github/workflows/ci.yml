@@ -38,6 +38,7 @@ jobs:
           FROM scratch
           COPY Cargo.toml Cargo.lock build.rs install.sh install.ps1 docker-compose.searxng.yml /
           COPY src /src
+          COPY native /native
           COPY assets /assets
           COPY security /security
           COPY docker/searxng/settings.yml /docker/searxng/settings.yml
@@ -78,8 +79,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.85.0
-      - run: cargo +1.85.0 check --locked --all-targets
+      - uses: dtolnay/rust-toolchain@1.88.0
+      - run: cargo +1.88.0 check --locked --all-targets
 
   release-policy:
     name: "release-policy${{ github.event_name == 'push' && github.ref_type == 'branch' && github.event.repository.default_branch && github.ref_name != github.event.repository.default_branch && ' [branch push]' || '' }}"

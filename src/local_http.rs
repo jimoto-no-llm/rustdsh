@@ -50,13 +50,7 @@ impl Request {
 }
 
 fn constant_time_eq(a: &str, b: &str) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    a.bytes()
-        .zip(b.bytes())
-        .fold(0u8, |diff, (x, y)| diff | (x ^ y))
-        == 0
+    crate::secure_mem::ct_eq(a.as_bytes(), b.as_bytes())
 }
 
 pub fn random_token() -> anyhow::Result<String> {
@@ -68,6 +62,7 @@ pub fn random_token() -> anyhow::Result<String> {
         out.push(HEX[(b >> 4) as usize] as char);
         out.push(HEX[(b & 0x0f) as usize] as char);
     }
+    crate::secure_mem::secure_zero(&mut bytes);
     Ok(out)
 }
 

@@ -5,9 +5,19 @@
 /// or (OSC 52) rewrite the clipboard. Everything printed for a human goes
 /// through here; machine-readable output keeps the original bytes.
 pub(crate) fn strip_control(text: &str) -> String {
-    text.chars()
-        .filter(|c| !c.is_control() && !matches!(c, '\u{2028}' | '\u{2029}' | '\u{202e}'))
-        .collect()
+    let bytes = text.as_bytes();
+    let first = crate::native_accel::scan_control(bytes);
+    if first == bytes.len() {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    out.push_str(&text[..first]);
+    for c in text[first..].chars() {
+        if !c.is_control() && !matches!(c, '\u{2028}' | '\u{2029}' | '\u{202e}') {
+            out.push(c);
+        }
+    }
+    out
 }
 
 #[cfg(test)]

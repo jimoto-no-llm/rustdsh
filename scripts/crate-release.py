@@ -48,6 +48,7 @@ REQUIRED_MEMBERS = (
     "LICENSE",
     "README.md",
     "assets/",
+    "native/",
     "security/",
     "src/",
 )
