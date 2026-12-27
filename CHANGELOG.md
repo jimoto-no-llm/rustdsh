@@ -5,6 +5,8 @@ Format follows Keep a Changelog, versioning follows Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-27
+
 ### Added
 
 - `native/` に C11 および Unix 向け x86_64 SSE2 / AArch64 NEON アセンブリ実装を追加し、
