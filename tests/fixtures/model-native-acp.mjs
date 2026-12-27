@@ -2,14 +2,14 @@
 import fs from "node:fs";
 import readline from "node:readline";
 if (process.argv.includes("--version")) {
-  console.log("0.2.2-rc.5");
+  console.log("0.4.0-rc.1");
   process.exit(0);
 }
 const { fixtureLlm } = await import("./model-adapter.mjs");
 const fixture = JSON.parse(
   fs.readFileSync(
     new URL(
-      "../../dashboard/test/fixtures/dsh-acp-0.2.2-rc.5.json",
+      "../../dashboard/test/fixtures/dsh-acp-0.4.0-rc.1.json",
       import.meta.url,
     ),
   ),

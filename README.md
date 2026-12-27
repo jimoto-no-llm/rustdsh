@@ -111,7 +111,7 @@ namespaces. DSH and its tool runtime must match one of these audited versions:
 
 `0.2.0-rc.2`, `0.2.1-alpha.1`, `0.2.1-alpha.3`, `0.2.1-rc.3`,
 `0.2.1-rc.4`, `0.2.2-alpha.2`, `0.2.2-alpha.3`, `0.2.2-rc.1`,
-`0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`.
+`0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.4.0-rc.1`.
 
 Protected launch rejects unknown, mismatched, modified, or unexpectedly resolved
 runtimes. It is unavailable on macOS and Windows. See [compatibility by feature](docs/DSH-COMPATIBILITY.md)

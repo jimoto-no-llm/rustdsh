@@ -33,7 +33,7 @@ export function createBudgetHook({ base, key, job_id, cli_version = "0.2.0-rc.2"
     !/^[a-zA-Z0-9_.:-]{1,160}$/.test(job_id)
   )
     throw new Error("Budget guard requires a scoped loopback credential");
-  if (!["0.2.0-rc.2", "0.2.2-rc.5"].includes(cli_version))
+  if (!["0.2.0-rc.2", "0.2.2-rc.5", "0.4.0-rc.1"].includes(cli_version))
     throw new Error("Budget guard requires a verified DSH version");
   async function request(action, body) {
     const response = await fetchImpl(
