@@ -25,6 +25,7 @@ const adapters = Object.freeze({
   'dsh-tools-0.2.2-rc.3': 'bf71a6ce1e95c5dfba06be7f69827bab19c5d2d9cf272875d92013ba2a8dadb0',
   'dsh-tools-0.2.2-rc.4': 'bf71a6ce1e95c5dfba06be7f69827bab19c5d2d9cf272875d92013ba2a8dadb0',
   'dsh-tools-0.2.2-rc.5': 'bf71a6ce1e95c5dfba06be7f69827bab19c5d2d9cf272875d92013ba2a8dadb0',
+  'dsh-tools-0.4.0-rc.1': 'eb3d4e10ef64681bb37c9a21d3756e58034779292d3a10f4b962e93da9950c87',
 });
 // The boundary installs itself from the tool runtime's constructor. Each
 // upstream line moves that constructor around, so the anchor is per adapter:
@@ -43,6 +44,7 @@ const constructors = Object.freeze({
   'dsh-tools-0.2.2-rc.3': '\t\tsuper(ctx, "tools");',
   'dsh-tools-0.2.2-rc.4': '\t\tsuper(ctx, "tools");',
   'dsh-tools-0.2.2-rc.5': '\t\tsuper(ctx, "tools");',
+  'dsh-tools-0.4.0-rc.1': '\t\tsuper(ctx, "tools");',
 });
 
 const language = (() => {
@@ -74,7 +76,11 @@ const sharedFiles = Object.freeze(approvedFiles);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const runtimeDigest = digest(readFileSync(runtime));
 const selectedAdapter = process.env.RDSH_TOOL_ADAPTER
-  ?? (runtimeDigest === adapters['dsh-tools-0.2.2-rc.5'] ? 'dsh-tools-0.2.2-rc.5' : 'dsh-tools-0.2.0-rc.2');
+  ?? (runtimeDigest === adapters['dsh-tools-0.4.0-rc.1']
+    ? 'dsh-tools-0.4.0-rc.1'
+    : runtimeDigest === adapters['dsh-tools-0.2.2-rc.5']
+      ? 'dsh-tools-0.2.2-rc.5'
+      : 'dsh-tools-0.2.0-rc.2');
 const expected = adapters[selectedAdapter];
 if (runtimeDigest !== expected) throw securityError('UNSUPPORTED_RUNTIME');
 const target = pathToFileURL(runtime).href;

@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 
-// Audited published @deepseek-ai/dsh-llm 0.2.2-rc.5. Transform only in memory.
+// Audited published @deepseek-ai/dsh-llm 0.4.0-rc.1. Transform only in memory.
 export const modelRuntimeHash =
-  "1ed664800193b1ee9906fdb6fb79971a5a2817c20b939d151bc0ec596c5827d2";
+  "b23434626938745477f239bec0910eacf9fc935853a08340fd0f5ba4014a9614";
 export const modelBoundaryKey = "rdsh.model-dispatch-boundary.v1";
 export const modelSourceHash = (bytes) =>
   createHash("sha256").update(bytes).digest("hex");

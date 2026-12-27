@@ -31,7 +31,7 @@ async function eachFile(items, operation) {
   await Promise.all(workers);
   if (failure !== null) throw failure;
 }
-const supportedDsh = new Set(["0.2.0-rc.2", "0.2.2-rc.5"]);
+const supportedDsh = new Set(["0.2.0-rc.2", "0.2.2-rc.5", "0.4.0-rc.1"]);
 export class ReleaseError extends Error {
   constructor(code) {
     super("Managed release: " + code);

@@ -57,10 +57,10 @@ export async function prepareBudgetAttachment(
   }).probe();
   if (
     probe.health !== "version_matched" ||
-    !["0.2.0-rc.2", "0.2.2-rc.5"].includes(probe.detected_version)
+    !["0.2.0-rc.2", "0.2.2-rc.5", "0.4.0-rc.1"].includes(probe.detected_version)
   )
     throw new Error(
-      "Budget enforcement requires verified native DSH 0.2.0-rc.2 or 0.2.2-rc.5",
+      "Budget enforcement requires verified native DSH 0.2.0-rc.2, 0.2.2-rc.5, or 0.4.0-rc.1",
     );
   const { base, key } = await runtimeFor(project);
   const grant = await send(base, key, "launch", {

@@ -94,7 +94,7 @@ function Ensure-AgentRuntime {
   Write-Host '[2/3] Preparing private pnpm and DSH runtime...'
   $packages = @('pnpm@10.34.9')
   if ($WithCodex) { $packages += '@openai/codex@0.166.0' }
-  if ($needDsh) { $packages += '@deepseek-ai/dsh@0.2.2-rc.5' }
+  if ($needDsh) { $packages += '@deepseek-ai/dsh@0.4.0-rc.1' }
   # Keep the upstream DSH entry/tool bytes; repair only private runtime dependencies.
   $runtimePolicy = @'
 const fs = require('node:fs');

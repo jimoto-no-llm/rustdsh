@@ -26,7 +26,7 @@ struct AuditedAdapter {
     bin_sha256: &'static str,
 }
 
-const AUDITED_ADAPTERS: [AuditedAdapter; 12] = [
+const AUDITED_ADAPTERS: [AuditedAdapter; 13] = [
     AuditedAdapter {
         id: "dsh-tools-0.2.0-rc.2",
         dsh_version: "0.2.0-rc.2",
@@ -113,6 +113,13 @@ const AUDITED_ADAPTERS: [AuditedAdapter; 12] = [
         tools_version: "0.2.2-rc.5",
         // Byte-identical to rc.2-rc.4; only the manifest pair differs.
         bin_sha256: "36f86742e0c3cc1c3b2dbaa6582ee00b0c37bc4f5a190f7531b5303bf3efb6d9",
+    },
+    AuditedAdapter {
+        id: "dsh-tools-0.4.0-rc.1",
+        dsh_version: "0.4.0-rc.1",
+        tools_version: "0.4.0-rc.1",
+        // Verified against the published 0.4.0-rc.1 tarball's lib/bin.js.
+        bin_sha256: "7f0c57bfbfc30cd2f939b9a41453a8f047c31d89fe35c4af1686300d1d161b81",
     },
 ];
 
@@ -455,7 +462,7 @@ mod tests {
     /// the service onto Cordis and needs an explicit per-adapter marker. The
     /// adapter table has no other line, so the 0.2.2 prefix is the boundary.
     fn needs_explicit_constructor(version: &str) -> bool {
-        version.starts_with("0.2.2-")
+        version.starts_with("0.2.2-") || version.starts_with("0.4.")
     }
 
     /// Keys in one \`Object.freeze({ ... })\` block of the embedded preload.
